@@ -1,0 +1,27 @@
+{
+  "python": "<python with SAM 3 and VGGT-Omega installed>",
+  "checkpoints": {
+    "sam3": "<sam3.pt>",
+    "vggt_omega": "<vggt_omega_1b_512.pt>",
+    "da3": "<Depth Anything 3 folder, e.g. DA3-BASE>"
+  },
+  "vggt_research_use": false,
+  "da3_research_use": false,
+  "geometry_model": "vggt_omega",
+  "geometry_paths": {
+    "da3": [
+      "<depth-anything-3/src>"
+    ]
+  },
+  "sam3d_body": {
+    "python": "<python with sam-3d-body installed>",
+    "code": "<sam-3d-body checkout>",
+    "checkpoint": "<sam-3d-body-dinov3/model.ckpt>",
+    "mhr": "<sam-3d-body-dinov3/assets/mhr_model.pt>",
+    "dinov3": "<dinov3 checkout>"
+  },
+  "pose": {
+    "python": "<python with mediapipe>",
+    "model": "<pose_landmarker_heavy.task>"
+  }
+}

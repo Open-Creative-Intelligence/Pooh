@@ -1,0 +1,35 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "spatial-harness"
+version = "0.1.0"
+description = "Coding agent orchestration for evidence-driven editable 3D scenes"
+requires-python = ">=3.11"
+license = {text = "Apache-2.0"}
+dependencies = ["deepagents", "langchain-deepseek", "langchain-anthropic", "langchain-openai", "langchain-google-genai>=4", "langchain-groq", "mcp>=2,<3", "python-dotenv", "starlette", "uvicorn", "websockets>=12", "pydantic", "httpx", "numpy>=1.26", "Pillow>=10,<13"]
+
+[project.scripts]
+spatial-harness = "spatial_harness.cli:main"
+spatial-workbench = "spatial_harness.workbench:main"
+
+[tool.setuptools.packages.find]
+where = ["src", "skills"]
+include = ["spatial_harness", "spatial_harness.*", "pooh-world"]
+
+[tool.setuptools.package-data]
+"*" = ["SKILL.md", "agents/*.yaml", "examples/*.md", "references/*/*.md", "references/*/*.json", "scripts/*.py", "scripts/vendor/*/*.py", "scripts/vendor/*/*.json", "scripts/vendor/*/LICENSE"]
+spatial_harness = ["app/web/*", "app/web/brand/*", "app/web/vendor/*", "assets/*.py"]
+"spatial_harness.reconstruction" = ["gpu_sources.json"]
+"spatial_harness.agent.skills.scene-evidence" = ["references/*.md"]
+"spatial_harness.integrations.codex" = ["*.mjs", "package.json"]
+
+[tool.setuptools.exclude-package-data]
+spatial_harness = ["app/web/batch-review-list.json"]
+
+[tool.setuptools.data-files]
+"share/doc/spatial-harness" = ["docs/MODELS.md"]
+
+[project.optional-dependencies]
+scene-grouping = ["opencv-python-headless>=5,<6"]

@@ -1,0 +1,18 @@
+[
+  {
+    "id": "h3",
+    "name": "MiniMax H3",
+    "command": [
+      "/path/to/python",
+      "/path/to/pooh/integrations/video-backends/h3_ref2va.py"
+    ],
+    "width": 960,
+    "height": 544,
+    "min_frames": 120,
+    "max_frames": 345,
+    "step": 17,
+    "offset": 5,
+    "timeout_seconds": 14400,
+    "notice": "MiniMax H3 的许可证限制使用地区（目前不含欧盟、英国、韩国和美国），也限制输出的使用。请先读模型自带的 LICENSE。"
+  }
+]

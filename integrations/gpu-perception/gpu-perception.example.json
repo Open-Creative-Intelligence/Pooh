@@ -1,0 +1,9 @@
+{
+  "python": "/opt/pooh-gpu/.venv/bin/python",
+  "checkpoints": {
+    "sam3": "/weights/sam3.pt",
+    "vggt_omega": "/weights/vggt_omega_1b_512.pt"
+  },
+  "vggt_research_use": false,
+  "prompts": ["floor", "wall", "table", "chair", "sofa", "cabinet", "door", "person"]
+}

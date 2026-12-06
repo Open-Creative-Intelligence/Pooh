@@ -1,0 +1,16 @@
+{
+  "_note": "Pinned 2026-11-21 from upstream HEAD and Hugging Face listings; not yet run end to end on a CUDA machine. Change a rev only after reviewing the upstream diff.",
+  "torch": {"packages": ["torch==2.10.0", "torchvision"], "index_url": "https://download.pytorch.org/whl/cu128"},
+  "sam3": {
+    "repo": "https://github.com/facebookresearch/sam3.git", "rev": "31cb7e624e4fe95301b1be1d4e809111593d2e45",
+    "weights": {"hf_repo": "facebook/sam3", "file": "sam3.pt", "gated": true, "license": "SAM License"},
+    "access_url": "https://huggingface.co/facebook/sam3"
+  },
+  "vggt_omega": {
+    "repo": "https://github.com/facebookresearch/vggt-omega.git", "rev": "48b23c8ce72c9a8fcf987f0d7f43d8e4870759f6",
+    "weights": {"hf_repo": "facebook/VGGT-Omega", "file": "vggt_omega_1b_512.pt", "gated": true, "license": "FAIR Noncommercial Research License"},
+    "access_url": "https://huggingface.co/facebook/VGGT-Omega",
+    "license_url": "https://github.com/facebookresearch/vggt-omega/blob/main/LICENSE"
+  },
+  "tokens_url": "https://huggingface.co/settings/tokens"
+}

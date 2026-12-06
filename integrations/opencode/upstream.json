@@ -1,0 +1,8 @@
+{
+  "version": "v1.19.5",
+  "source": "https://github.com/anomalyco/opencode/releases/download/v1.19.5/opencode-darwin-arm64.zip",
+  "digest": "sha256:c1c9e62521192192ef4c3ed1355ada2144055bddb61682217e997b03c55203c1",
+  "repository": "https://github.com/anomalyco/opencode",
+  "commit": "810c0eba1a7348036f8bdf61e6632d0c36c6876c",
+  "integration": "upstream agent configuration and MCP extension; no rewritten agent loop"
+}

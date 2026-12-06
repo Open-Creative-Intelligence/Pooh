@@ -1,0 +1,124 @@
+/* Docked workspace (2026-11-25). Loaded last. Tokens and type first, then the strips (see workspace.js). */
+:root{
+ --p-font:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif;
+ --p-app:#101113;--p-view:#17181b;--p-panel:#17181b;--p-control:#24262a;--p-hover:#2e3035;--p-active:#383b41;
+ --p-line:#2a2c31;--p-line-strong:#3b3e45;--p-text:#eef0f3;--p-text-2:#b4b7bf;--p-text-3:#9599a3;
+ --p-accent:#6f8cff;--p-accent-hover:#86a0ff;--p-accent-weak:rgba(111,140,255,.18);--p-on-accent:#0b1020;
+ --p-radius:10px;--p-radius-sm:8px;--p-ok:#69c796;--p-warn:#e0b25c;--p-bad:#ee8d7c;
+ --glass:var(--p-panel);--glass-strong:var(--p-panel);--glass-line:var(--p-line);--glass-blur:none;
+ --top:48px;--views:44px;--rail:60px;--drawer:0px;--dock-h:0px;
+}
+body.workspace{--chat-w:clamp(320px,26vw,392px)!important;font:13px/1.55 var(--p-font)!important;font-variant-numeric:tabular-nums;letter-spacing:0}
+body.workspace.chat-collapsed{--chat-w:0px!important}
+body.workspace :is(button,input,select,textarea,summary){font-family:var(--p-font)!important;letter-spacing:0}
+body.workspace.projects-open{--drawer:264px}
+
+/* strips */
+body.studio.workspace.chat-on .topbar{position:fixed!important;inset:0 0 auto 0!important;height:var(--top)!important;padding:0 12px!important;background:var(--p-app)!important;border-bottom:1px solid var(--p-line)!important;z-index:50!important}
+#workspace-views{position:fixed;z-index:34;top:var(--top);left:var(--drawer);right:var(--chat-w);height:var(--views);display:flex;align-items:center;gap:8px;padding:0 12px;background:var(--p-app);border-bottom:1px solid var(--p-line)}
+#workspace-rail{position:fixed;z-index:33;top:calc(var(--top) + var(--views));left:var(--drawer);bottom:0;width:var(--rail);background:var(--p-app);border-right:1px solid var(--p-line);overflow-y:auto;scrollbar-width:none}
+#workspace-dock{position:fixed;z-index:32;left:calc(var(--drawer) + var(--rail));right:var(--chat-w);bottom:0;display:flex;flex-direction:column;max-height:calc(100vh - 220px);overflow-y:auto;background:var(--p-app);scrollbar-width:thin}
+body.studio.workspace.chat-on .viewport-panel{position:fixed!important;inset:calc(var(--top) + var(--views)) var(--chat-w) var(--dock-h) calc(var(--drawer) + var(--rail))!important;border-radius:0!important;box-shadow:none!important}
+body.studio.workspace.chat-on #pooh-chat{position:fixed!important;top:var(--top)!important;right:0!important;bottom:0!important;width:var(--chat-w)!important;border-radius:0!important;background:var(--p-panel)!important;box-shadow:none!important;border-left:1px solid var(--p-line)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+body.workspace.entry-open :is(#workspace-views,#workspace-rail,#workspace-dock){visibility:hidden!important}
+
+/* view bar: one row */
+#workspace-views>#viewport-views{position:static!important;display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;align-items:center!important;gap:8px!important;margin:0!important;max-width:none!important;width:auto!important;min-width:0}
+#workspace-views .view-switches{margin:0!important;height:32px;padding:2px!important;background:var(--p-control)!important;border:0!important;border-radius:8px!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;display:flex;align-items:center}
+#workspace-views .view-switches :is(button,summary){height:28px!important;min-height:0!important;padding:0 10px!important;border-radius:6px!important;font-size:12px!important;font-weight:500!important;color:var(--p-text-2)!important;background:transparent!important;border:0!important;box-shadow:none!important;white-space:nowrap}
+#workspace-views .view-switches :is(button,summary):hover{color:var(--p-text)!important;background:var(--p-hover)!important}
+#workspace-views .view-switches button:is([aria-pressed=true],.active){background:var(--p-active)!important;color:var(--p-text)!important}
+#workspace-views .view-statistics{order:9;position:static!important;background:none!important;color:var(--p-text-3)!important;font-size:12px!important;padding:0!important;margin:0!important;white-space:nowrap}
+#workspace-views #flow-more{position:relative!important;inset:auto!important;top:auto!important;right:auto!important;left:auto!important;margin-left:auto}
+body.workspace #flow-more-button{height:32px!important;padding:0 12px!important;border-radius:8px!important;font-size:12px!important;background:var(--p-control)!important;box-shadow:none!important;white-space:nowrap}
+#workspace-views #chat-reopen{position:static!important;box-shadow:none!important;background:var(--p-control)!important;white-space:nowrap;flex:none}
+#workspace-views #chat-reopen[hidden]{display:none}
+
+/* tool rail */
+body.studio.workspace.film #workspace-rail .viewport-bottom{position:static!important;transform:none!important;width:100%!important;max-width:none!important;padding:8px 0;margin:0!important}
+body.studio.workspace.chat-on #workspace-rail .toolbar{position:static!important;display:flex!important;flex-direction:column!important;align-items:center!important;gap:2px!important;padding:0!important;background:none!important;box-shadow:none!important;border:0!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;width:100%!important;max-width:none!important}
+body.studio.workspace #workspace-rail .toolbar>button{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:3px!important;width:52px!important;min-width:0!important;height:48px!important;min-height:0!important;margin:0!important;padding:0!important;border-radius:8px!important;color:var(--p-text-2)!important;background:transparent!important;box-shadow:none!important}
+body.studio.workspace #workspace-rail .toolbar>button:hover{background:var(--p-control)!important;color:var(--p-text)!important}
+body.studio.workspace #workspace-rail .toolbar>button.active{background:var(--p-accent-weak)!important;color:var(--p-accent-hover)!important}
+body.studio.workspace #workspace-rail .toolbar>button:is([hidden],.tb-off,#toolbar-shot,:not(.rail-on)){display:none!important}
+body.studio #workspace-rail .toolbar>button>:not(.rail-icon):not(.rail-label):not(.tool-badge){display:none!important}
+#workspace-rail .toolbar>button::before,#workspace-rail .toolbar>button::after,#workspace-rail .toolbar>i{display:none!important}
+body.studio #workspace-rail .toolbar>button>.rail-icon{display:block!important;height:18px;line-height:0}
+body.studio #workspace-rail .toolbar>button>.rail-label{display:block!important;font:500 12px/1.2 var(--p-font)!important;white-space:nowrap}
+#workspace-rail #view-help{display:none!important}
+@media (max-height:640px){body.studio.workspace #workspace-rail .toolbar>button{height:42px!important}}
+
+/* dock */
+#workspace-dock>:is(#pooh-timeline,#shot-timeline,#stage-lanes,#shot-library,#cut-track){position:relative!important;inset:auto!important;left:auto!important;right:auto!important;bottom:auto!important;top:auto!important;width:auto!important;box-sizing:border-box;border-radius:0!important;background:transparent!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;border-top:1px solid var(--p-line)!important;flex:none}
+#workspace-dock>:is(#pooh-timeline,#shot-timeline){height:44px!important;padding:0 12px 0 8px!important}
+#workspace-dock>#shot-library{padding:8px 12px!important;gap:8px!important}
+#workspace-dock>#shot-library:has(>.library-empty){min-height:0}
+#workspace-dock>#cut-track{padding:6px 12px 10px!important}
+#workspace-dock #shot-library :is(canvas,video){max-width:100%}
+#dock-fold{margin-left:4px;height:28px;padding:0 10px;border:0;border-radius:8px;background:var(--p-control);color:var(--p-text-2);font-size:12px;white-space:nowrap;cursor:pointer}
+#dock-fold:hover{background:var(--p-hover);color:var(--p-text)}
+body.workspace:not(.director-on) #dock-fold{display:none}
+body.dock-folded.director-on #workspace-dock>:is(#shot-library,#cut-track,#stage-lanes){display:none!important}
+body.workspace #pooh-timeline-peek{bottom:8px!important}
+
+/* panels inside the picture: left side or right side, never over a strip */
+body.studio.workspace.chat-on #shot-panel,body.studio.workspace.layout-mode #move-panel{left:12px!important;right:auto!important;top:12px!important;bottom:auto!important;max-height:calc(100% - 24px)!important;overflow:auto!important}
+body.studio.workspace.chat-on #shot-panel{bottom:12px!important}
+body.studio.workspace.chat-on #reference-panel{left:12px!important;top:12px!important;bottom:12px!important;max-height:none!important}
+body.studio.workspace.chat-on.show-assets .left-panel{position:fixed!important;left:calc(var(--drawer) + var(--rail) + 12px)!important;top:calc(var(--top) + var(--views) + 12px)!important;bottom:calc(var(--dock-h) + 12px)!important;max-height:none!important;height:auto!important;overflow:auto!important;z-index:36!important}
+body.studio.workspace.chat-on :is(#scene-tools,#sketch-path-panel,#film-output){top:calc(var(--top) + var(--views) + 12px)!important;right:calc(var(--chat-w) + 12px)!important;bottom:auto!important;max-height:calc(100vh - var(--top) - var(--views) - var(--dock-h) - 24px)!important;overflow:auto!important;z-index:36!important}
+body.studio.workspace.chat-on :is(#region-box-bar,#surface-brush-bar,#source-view-bar,#shot-toast){top:12px!important;max-width:calc(100% - 24px)}
+body.studio.workspace.chat-on #source-status{top:12px!important;left:50%!important}
+body.studio.workspace.chat-on #project-sidebar{position:fixed!important;top:var(--top)!important;left:0!important;bottom:0!important;width:264px!important;border-radius:0!important;border-right:1px solid var(--p-line)!important;box-shadow:none!important;background:var(--p-panel)!important;z-index:40!important}
+body.workspace #project-sidebar .project-row{position:relative;margin:0!important}
+.batch-review-link{display:block;text-align:center;text-decoration:none}
+#open-batch-review{margin-top:6px}
+.entry-card .batch-review-link{margin:0 0 14px}
+body.workspace :is(#flow-more-menu,#flow-export-menu,#project-menu,.studio-file-menu,.view-choices){z-index:60!important;background:var(--p-control)!important;border-radius:10px!important;box-shadow:0 12px 32px rgba(0,0,0,.5),0 0 0 1px var(--p-line-strong)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+@media (max-width:1180px){body.workspace.projects-open{--drawer:0px}body.workspace.projects-open #project-sidebar{box-shadow:0 0 0 100vmax rgba(0,0,0,.5)!important}}
+
+/* top bar */
+#ui-back{position:absolute;left:172px;top:8px;display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px 0 8px;border:0;border-radius:8px;background:var(--p-control);color:var(--p-text);font:500 13px var(--p-font);white-space:nowrap;cursor:pointer}
+#ui-back[hidden]{display:none}
+#ui-back:hover{background:var(--p-hover)}
+#ui-back small{color:var(--p-text);font-size:12px;max-width:140px;overflow:hidden;text-overflow:ellipsis}
+
+/* one accent, readable greys, visible focus */
+body.workspace :is(button,summary,[role=button],a):focus-visible{outline:2px solid var(--p-accent)!important;outline-offset:1px}
+body.workspace #pooh-chat #director-watch{background:var(--p-accent)!important;color:var(--p-on-accent)!important}
+body.workspace :is(.chat-head,#director-tabs){flex:none}
+body.workspace #pooh-chat #director-tabs{margin:8px 12px!important}
+@media (prefers-reduced-motion:reduce){body.workspace *{transition:none!important;animation:none!important}}
+
+/* small pictures: their buttons stay on one line and appear on hover, captions never run out */
+body.workspace :is(#shot-finder,#source-finder) .finder-bar button{white-space:nowrap;flex:none}
+body.workspace #source-finder .finder-bar{left:6px;justify-content:flex-end;flex-wrap:wrap;opacity:0;transition:opacity .12s}
+body.workspace #source-finder:is(:hover,:focus-within) .finder-bar{opacity:1}
+body.workspace :is(#shot-finder,#source-finder)>span{padding:1px 6px;border-radius:4px;background:rgba(16,17,19,.8);color:var(--p-text)!important;bottom:calc(100% + 4px)!important;box-sizing:border-box;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+@media (hover:none){body.workspace #source-finder .finder-bar{opacity:1}}
+/* shot cards: smaller when the window is low */
+@media (max-height:860px){
+ #workspace-dock #shot-library :is(.library-card,.film-card){width:128px}
+ #workspace-dock #shot-library :is(canvas,.film-card video){width:128px;height:72px}
+ #workspace-dock #shot-library .library-bar{top:44px}
+}
+body.workspace .view-evidence{border-left-color:var(--p-line-strong)!important}
+body.workspace .topbar #flow-status{position:absolute!important;left:50%!important;right:auto!important;top:50%!important;transform:translate(-50%,-50%)!important;margin:0!important}
+@media (max-width:1180px){body.workspace:has(#ui-back:not([hidden])) #ui-back small{display:none}}
+body.workspace #director-top button,body.workspace #director-send,body.workspace #director-bar .director-mode{white-space:nowrap;flex:none}
+body.workspace #pooh-chat #director-top button{padding:0 10px}
+body.workspace #pooh-chat #director-watch{flex:1 1 auto}
+body.workspace #director-top{flex-wrap:wrap}
+body.workspace #director-bar{flex-wrap:nowrap}
+body.workspace #director-bar small{flex:1;min-width:0;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* solid panels and readable small print */
+body.studio.workspace.chat-on :is(#scene-tools,#film-output,.left-panel,#reference-panel,#move-panel,#shot-panel,#region-box-bar,#surface-brush-bar,#source-view-bar,#compare-switch,#shot-toast){background:var(--p-panel)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;box-shadow:0 10px 28px rgba(0,0,0,.4),0 0 0 1px var(--p-line-strong)!important}
+body.studio.workspace dialog{background:var(--p-panel)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+body.studio.workspace dialog :is(p,small,label,.small,.muted,[role=status]){color:var(--p-text-2)!important}
+body.studio.workspace dialog a{color:var(--p-accent-hover)!important}
+body.workspace input[type=range],body.workspace input[type=checkbox]{accent-color:var(--p-accent)!important}
+body.workspace #director-more button{white-space:nowrap}
+body.workspace #director-more .shot-actions>*{flex:1 0 auto}
+/* the start page shows the scene edge to edge */
+body.studio.workspace.chat-on.entry-open .viewport-panel{inset:0!important}

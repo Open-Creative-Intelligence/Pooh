@@ -1,0 +1,13 @@
+const assert=require('node:assert/strict');
+const fs=require('node:fs'),vm=require('node:vm');const ctx={};vm.createContext(ctx);vm.runInContext(fs.readFileSync(__dirname+'/../src/spatial_harness/app/web/scene-completion.js','utf8'),ctx);const {contract,evidence}=ctx.PoohSceneCompletion;
+const project={model:'scene.glb',version:'abc',references:[{id:'a'},{id:'b'},{id:'a'}]};
+const packet=evidence(project,'imagine','补全', {time:3},'image', {level:60,requirements:'结构'},'renderable_3d');
+assert.equal(JSON.stringify(packet.reference_ids),'["a","b"]');assert.equal(packet.layer,'model');assert.equal(packet.mark.objects.length,0);
+assert.equal(packet.mark.scene_completion.mode,'imagine');assert.equal(packet.camera.time,3);assert.equal(packet.camera.output_profile,'renderable_3d');
+assert.match(packet.instruction,/InferredCompletion/);assert.match(packet.instruction,/相机和原始时间轴保持不变/);
+assert.equal(contract('bogus'),null);assert.throws(()=>evidence(project,'bogus','x',{},''));
+assert.throws(()=>evidence({model:'s'},'imagine','x',{},''),/原图或原视频/);
+assert.throws(()=>evidence({references:[{id:'x'}]},'imagine','x',{},''),/已有 3D/);
+assert.match(evidence(project,'observed','x',{},'').instruction,/不可见部分保持未解决/);
+assert.equal(evidence({model:'s',videos:[{id:'v'}]},'imagine','x',{},'').reference_ids.length,0);
+assert.equal(project.references.length,3);console.log('Static completion evidence and scope passed');

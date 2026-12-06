@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-label="Pooh">
+  <defs>
+    <mask id="pooh-counter" maskUnits="userSpaceOnUse">
+      <rect width="100" height="100" fill="#fff"/>
+      <path d="M41 35h4a15 15 0 0 1 0 30h-4z" fill="#000"/>
+    </mask>
+  </defs>
+  <g fill="#FDB022" mask="url(#pooh-counter)">
+    <rect x="17" y="34" width="24" height="59" rx="12"/>
+    <ellipse cx="48" cy="49" rx="32" ry="29"/>
+    <circle cx="31" cy="23" r="11"/>
+    <ellipse cx="78" cy="57" rx="12.5" ry="9"/>
+  </g>
+  <circle cx="69" cy="41" r="3.4" fill="#3A2416"/>
+  <circle cx="88" cy="54.5" r="3" fill="#3A2416"/>
+</svg>

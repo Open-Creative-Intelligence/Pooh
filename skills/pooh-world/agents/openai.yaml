@@ -1,0 +1,4 @@
+interface:
+  display_name: "Pooh World"
+  short_description: "构建可编辑的 3D 预演片场，校对参考机位、人物走位和动作并导出候选"
+  default_prompt: "使用 $pooh-world 根据参考视频搭建可编辑的预演场景，核对机位、走位和动作。"

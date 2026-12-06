@@ -1,0 +1,7 @@
+#film-dock .scene-completion{display:flow-root;margin:8px 0 12px;padding:8px;border:1px solid #e3e0ed;border-radius:8px;background:#faf9fd;color:#444}
+#film-dock .scene-completion button{position:static;display:block;float:none;min-height:32px;line-height:1.5;margin:0;padding:6px 10px;color:#5945a4;background:#f0ecfb;border:1px solid #e2dcf3;border-radius:6px}
+#scene-completion-options:not([hidden]){display:grid;gap:6px;margin-top:8px;padding-bottom:4px}
+#scene-completion-options label{display:flex;align-items:center;gap:10px;font-size:12px}
+#scene-completion-options select{width:auto;flex:1;min-width:0;background:#fff;color:#333;border:1px solid #d9d9df;padding:6px;border-radius:6px;color-scheme:light}
+#scene-completion-options p{margin:0;line-height:1.5;color:#777;font-size:12px}
+#film-dock #cancel-scene-completion{justify-self:start;background:white;font-size:12px;color:#666}

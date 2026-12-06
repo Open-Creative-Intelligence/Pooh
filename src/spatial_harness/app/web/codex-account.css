@@ -1,0 +1,12 @@
+#pooh-account-dialog {width:min(480px,calc(100vw - 32px));max-height:85vh;overflow:auto;background:#202223;color:#eee;border:1px solid #53575a;border-radius:10px;padding:24px;box-sizing:border-box;}
+#pooh-account-dialog::backdrop {background:rgba(0,0,0,.55);}
+#pooh-account-dialog section {border-top:1px solid #444;padding-top:16px;margin-top:16px;}
+#pooh-account-dialog h3 {font-size:15px;margin:0 0 8px;}
+#pooh-account-dialog p {line-height:1.6;}
+#pooh-account-dialog .account-actions {display:flex;gap:8px;flex-wrap:wrap;margin-top:16px;}
+#pooh-account-dialog [hidden] {display:none!important;}
+#codex-device-code {display:block;font:700 24px monospace;letter-spacing:3px;padding:12px 0;user-select:all;}
+#codex-device-link {color:#b9d9ff;}
+
+#codex-model-settings[hidden] {display:none!important;}
+#codex-model-settings select {max-width:100%;width:100%;}

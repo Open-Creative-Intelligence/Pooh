@@ -1,0 +1,12 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const ctx={console};vm.createContext(ctx);const web=__dirname+'/../src/spatial_harness/app/web/';
+for(const f of ['vendor/three.min.js','source-pick.js'])vm.runInContext(fs.readFileSync(web+f,'utf8'),ctx);
+const T=ctx.THREE,view=new T.PerspectiveCamera(60,1,.1,100);view.updateMatrixWorld(true);
+const near=new T.Mesh(new T.BoxGeometry(1,1,1),new T.MeshBasicMaterial());near.position.z=-3;near.updateMatrixWorld(true);
+const far=near.clone();far.position.z=-5;far.updateMatrixWorld(true);
+assert.equal(ctx.PoohSourcePick.intersect(T,view,[.5,.5],[far,near]).object,near);
+near.visible=false;assert.equal(ctx.PoohSourcePick.intersect(T,view,[.5,.5],[far,near]).object,far);
+assert.equal(ctx.PoohSourcePick.intersect(T,view,[0,0],[far]),null);
+const parent=new T.Group();parent.visible=false;parent.add(far);parent.updateMatrixWorld(true);
+assert.equal(ctx.PoohSourcePick.intersect(T,view,[.5,.5],[far]),null);
+console.log('Source image picking: calibrated ray, nearest visible mesh, hidden ancestors and no-hit passed');

@@ -1,0 +1,10 @@
+const assert=require('node:assert/strict');
+const fs=require('node:fs'), vm=require('node:vm'),path=require('node:path');
+const ctx={};vm.createContext(ctx);vm.runInContext(fs.readFileSync(path.join(__dirname,'../src/spatial_harness/app/web/usage-display.js'),'utf8'),ctx);
+const {usageCount,usageSummary,usageBreakdown}=ctx;
+assert.equal(usageCount(null),'未报告');assert.equal(usageCount(0),'0');
+assert.match(usageSummary({}),/费用未知/);
+assert.match(usageSummary({estimated_cost_usd:.0012}),/0.0012/);
+assert.match(usageBreakdown({cached_input_tokens:1024}),/缓存命中输入 1,024/);
+assert.match(usageBreakdown({}),/普通输入 未报告/);
+console.log('Usage: unknown counters, small costs and cache breakdown passed');

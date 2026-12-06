@@ -1,0 +1,35 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
+const ctx={};vm.createContext(ctx);for(const file of ['phone-core.js','previs-stage-core.js'])vm.runInContext(fs.readFileSync(path.join(__dirname,'../src/spatial_harness/app/web',file),'utf8'),ctx);
+const C=ctx.PoohPhoneCore,S=ctx.PoohPrevisStage,near=(a,b)=>assert.ok(Math.abs(a-b)<1e-8,`${a} != ${b}`),plain=x=>JSON.parse(JSON.stringify(x));
+assert.deepEqual(plain(C.orientation(0,0,0)),[0,0,0,1]);
+const q=C.orientation(90,0,0);near(q[2],Math.SQRT1_2);near(q[3],Math.SQRT1_2);
+assert.deepEqual(plain(C.orientation(90,0,0,90)).map(x=>Math.round(x)),[0,0,0,1]);
+assert.throws(()=>C.orientation(null,0,0));
+const s=C.create({position:[0,0,10],quaternion:[0,0,0,1],fov:45});
+const m={q:C.orientation(0,90,0),gesture:[0,0,0,0],sensitivity:1,lens:'dolly',locked:false};C.apply(s,m);
+assert.deepEqual(plain(s.pose.quaternion),[0,0,0,1]);C.apply(s,{...m,q:C.orientation(45,90,0)});assert.ok(Math.abs(s.pose.quaternion[1])>.3);
+const held=s.pose.quaternion.slice();C.apply(s,{...m,locked:true,q:C.orientation(90,90,0)});s.pose.quaternion.forEach((x,i)=>near(x,held[i]));
+C.recenter(s);C.apply(s,m);s.pose.quaternion.forEach((x,i)=>near(x,held[i]));
+const drag=C.gesture([[.5,.5]],[[.7,.6]]);near(drag[0],.2);near(drag[1],.1);
+const pinch=C.gesture([[.4,.5],[.6,.5]],[[.3,.4],[.7,.4]]);near(pinch[2],.1);near(pinch[3],Math.log(2));
+const g=C.create({position:[0,0,10],quaternion:[0,0,0,1],fov:45});C.apply(g,{...m,q:[0,0,0,1],gesture:[.2,.3,.4,.5]},2);assert.deepEqual(plain(g.pose.position),[-.4,.8,8.4]);
+C.apply(g,{...m,q:[0,0,0,1],gesture:[.2,.3,.4,1],lens:'focal'},2);near(g.pose.fov,45*Math.exp(-.5));
+const frames=Array.from({length:151},(_,i)=>({t:2+i/30,position:[i%2?.02:-.02,0,10-i/30],quaternion:C.orientation(i/10,0,0),fov:45}));
+const smooth=C.smooth(frames,1);assert.ok(Math.abs(smooth[20].position[0])<Math.abs(frames[20].position[0]));assert.deepEqual(plain(smooth[0]),plain(frames[0]));
+const doc=S.empty(),draft=C.draft(doc,frames,.4,16/9,'handheld');S.validate(draft);assert.equal(doc.cameras.length,0);assert.equal(draft.cameras.length,1);assert.equal(draft.cameras[0].keys.length,151);near(draft.cameras[0].keys[0].t,2);near(draft.cameras[0].keys.at(-1).t,7);near(draft.cameras[0].keys[30].roll,3);
+console.log('Phone camera: orientation, screen rotation, zero, lock, gestures, lens, smoothing and draft passed');
+vm.runInContext(fs.readFileSync(path.join(__dirname,'../src/spatial_harness/app/web/vendor/three.min.js'),'utf8'),ctx);
+vm.runInContext(fs.readFileSync(path.join(__dirname,'../src/spatial_harness/app/web/studio-core.js'),'utf8'),ctx);
+for(let i=0;i<30;i++){
+ const q=C.orientation(i*11,15+i*2,-40+i*3),p={position:[1,2,3],quaternion:q,fov:40,t:0},k=C.keys([p],0)[0],aim=ctx.PoohStudioCore.aim(ctx.THREE,k.position,k.target),roll=C.orientation(k.roll,0,0),rebuilt=C.mul(aim,roll);
+ near(Math.abs(q.reduce((v,x,j)=>v+x*rebuilt[j],0)),1);
+}
+const T=ctx.THREE,keys=[170,-170].map((roll,i)=>({position:[0,0,10],target:[0,0,0],quaternion:[0,0,0,1],fov:45,time:i,roll,ease:'linear',focal:35}));
+near(ctx.PoohStudioCore.shotSample(T,keys,.5).roll,180);
+console.log('Phone camera: mixed-axis quaternion reconstruction and roll wrap playback passed');
+assert.deepEqual(plain(C.joystick(.1,0)),[0,0]);near(C.joystick(1,0)[0],1);assert.ok(C.joystick(.5,0)[0]<.5);near(Math.hypot(...C.joystick(2,2)),1);
+let counts=C.integrate([0,0,0,0,0,0],[1,-1],[1,-1],.05,1,false);assert.ok(counts[0]<0&&counts[1]>0&&counts[2]>0&&counts[4]<0);near(counts[5],0);
+const dual=C.create({position:[0,0,10],quaternion:[0,0,0,1],fov:45});C.apply(dual,{...m,locked:true,gesture:[0,0,0,0,0,0]});C.apply(dual,{...m,locked:true,gesture:counts,focal:50});assert.ok(dual.pose.position[0]>0&&dual.pose.position[1]>0);assert.ok(Math.abs(dual.pose.quaternion[1])>0);assert.ok(dual.pose.fov<25);
+counts=C.integrate(counts,[0,0],[0,-1],.05,1,true);assert.ok(counts[5]>0);C.apply(dual,{...m,locked:true,gesture:counts});assert.ok(Math.abs(dual.pose.quaternion[0])>0);
+assert.equal(C.snapFocal(34.6).value,35);assert.equal(C.snapFocal(37).value,37);assert.equal(C.snapFocal(200).value,85);assert.equal(C.snapFocal(0).value,14);assert.equal(C.timecode(5.5),'00:05:15');
+console.log('Phone pro math: joystick dead zone/curve, simultaneous movement, pitch and focal snapping passed');

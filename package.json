@@ -1,0 +1,6 @@
+{
+  "name": "spatial-harness",
+  "private": true,
+  "type": "module",
+  "workspaces": ["src/spatial_harness/integrations/codex"]
+}

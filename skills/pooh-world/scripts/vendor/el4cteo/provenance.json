@@ -1,0 +1,19 @@
+{
+  "repository": "https://github.com/EL4CTEO/blender-skills",
+  "commit": "9e7e04a603c125a0d17447ab97112fa70a865067",
+  "license": "MIT",
+  "modified": true,
+  "sha256": {
+    "build_pbr_material.py": "f305c071571addc6e56633e14c3ab58a05ff3d2c51cf89e86bb6e984765b47d9",
+    "uv_pack.py": "863fd392d1eecb79f4ca918deb12de5a3e58561de3795b07b5a4936794de855b",
+    "sculpt_ops.py": "6adb0bcb4322900dad1b6f00c17c0f14507085e44017a3c162e26f29bcf8c7aa",
+    "apply_stack.py": "95127944b90646b75c73c55cb47d2a4a8e9616b4edd1c0489b94132bcd7f24e9",
+    "_bpyx.py": "90f44d70198b199cd922e4e57f7e55c56a3041d3a498ef7d444b019f9795d2ff",
+    "qa_check.py": "37d01051f98fdafd3a9f13f7525804174c68a7bacb446d5bd5b2f43fc2785cca",
+    "mesh_stats.py": "6f48790b87b90cd15d4c20e6884dcfedf9aa65292f4afcc7fad9fcf7eb8216bc",
+    "export_asset.py": "58534892042e5c954f0875b3b41b45c2609b7a4ec5dc44f6c06922b06cbd6c88"
+  },
+  "patches": {
+    "build_pbr_material.py": "Enable material nodes when node_tree is None (Blender 4.x compatibility)."
+  }
+}

@@ -1,0 +1,5 @@
+{
+  "name": "pooh-codex-tools",
+  "private": true,
+  "dependencies": {"@openai/codex-sdk": "0.166.0"}
+}

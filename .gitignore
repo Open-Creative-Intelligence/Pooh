@@ -1,0 +1,17 @@
+.venv/
+node_modules/
+runs/
+.env
+.env.*
+!.env.example
+.DS_Store
+.claude/settings.local.json
+build/
+dist/
+.pytest_cache/
+__pycache__/
+*.egg-info/
+
+/runtime/
+/vendor/opencode/
+/src/spatial_harness/app/web/batch-review-list.json

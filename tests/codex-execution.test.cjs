@@ -1,0 +1,30 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const source=fs.readFileSync(__dirname+'/../src/spatial_harness/app/web/app.js','utf8');
+const nodes=new Map();function $(id){if(!nodes.has(id))nodes.set(id,{value:'',textContent:'',selectedOptions:[{text:'OpenAI'}],focus(){}});return nodes.get(id);}
+const state={boot:{execution_enabled:true,providers:[{provider:'openai',key_configured:true}]},project:{id:'project-A'},connection:{connected:true}};
+const calls=[];const ctx={state,$,renderFeedback(){},api:async(path,options)=>{calls.push({path,...options});return {};},toast(){},poll:async()=>{}};
+ctx.window=ctx;ctx.localStorage={setItem(){}};vm.createContext(ctx);
+vm.runInContext(source.slice(source.indexOf('function modelReady()'),source.indexOf('async function refreshBootstrap()')),ctx);
+vm.runInContext(source.slice(source.indexOf('async function runFeedback('),source.indexOf('async function previewJob(')),ctx);
+(async()=>{
+ $('backend').value='codex';assert.equal(ctx.modelReady(),false,'an API key must not enable Codex');
+ ctx.poohSetCodexStatus({connected:true,execution_ready:true});assert.equal(ctx.modelReady(),true);
+ assert.equal($('submit-feedback').textContent,'生成 ↑');assert.equal($('agent-engine').value,'codex');
+ ctx.poohUseCodex();assert.equal(calls.length,0,'choosing Codex must not run the model');
+ await ctx.runFeedback({id:'feedback-A'});
+ assert.deepEqual(JSON.parse(calls[0].body),{feedback_id:'feedback-A',engine:'codex',backend:'codex',orchestrator:'codex'});
+ assert.equal(calls[0].path,'/api/projects/project-A/jobs');
+ ctx.poohCodexModels={selection:()=>({codex_model:'selected-model'}),status(){},label:()=> 'Selected model'};
+ await ctx.runFeedback({id:'feedback-model'});assert.equal(JSON.parse(calls.pop().body).codex_model,'selected-model');
+ ctx.poohSetCodexStatus({connected:false,execution_ready:false});assert.equal(ctx.modelReady(),false);
+ assert.equal($('submit-feedback').textContent,'保存 ↑');
+ $('backend').value='openai';ctx.updateProviderUI();assert.equal(ctx.modelReady(),true);
+ await ctx.runFeedback({id:'feedback-B'});assert.equal(JSON.parse(calls[1].body).engine,'opencode');
+ assert.equal(JSON.parse(calls[1].body).codex_model,undefined,'Codex choice cannot leak into API mode');
+ state.boot.execution_enabled=false;ctx.poohUseCodex();ctx.poohSetCodexStatus({connected:true,execution_ready:true});
+ assert.equal(ctx.modelReady(),false,'annotation-only server cannot submit execution');
+ const usage={};vm.createContext(usage);vm.runInContext(fs.readFileSync(__dirname+'/../src/spatial_harness/app/web/usage-display.js','utf8'),usage);
+ assert.match(usage.usageSummary({billing_status:'chatgpt_plan_not_api_billing',input_tokens:12,output_tokens:3}),/ChatGPT 套餐/);
+ assert.doesNotMatch(usage.liveCostSummary({billing_status:'chatgpt_plan_not_api_billing',input_tokens:12,output_tokens:3}),/\$0/);
+ console.log('Codex execution UI: explicit selection, login readiness, project feedback routing, API compatibility and plan usage passed');
+})().catch(error=>{console.error(error);process.exitCode=1;});

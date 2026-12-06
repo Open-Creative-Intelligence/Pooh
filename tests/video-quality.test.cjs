@@ -1,0 +1,13 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
+const ctx={window:{}};vm.createContext(ctx);vm.runInContext(fs.readFileSync(path.join(__dirname,'../src/spatial_harness/app/web/video-quality.js'),'utf8'),ctx);
+const Q=ctx.window.SpatialVideoQuality;
+const flat=new Uint8Array(64*48*4).fill(128);
+assert.equal(Q.measure(flat,64,48).sharpness,0);
+const edges=new Uint8Array(flat);for(let i=0;i<64*48;i++)for(let k=0;k<3;k++)edges[i*4+k]=i%2?255:0;
+assert.ok(Q.measure(edges,64,48).sharpness>40);
+const candidates=Array.from({length:24},(_,i)=>({index:i,at:i,sharpness:i%3===1?200:100,pixels:[Math.floor(i/3)*20]}));
+let result=Q.select(candidates);assert.equal(result.selected.length,8);assert.ok(result.selected.every(c=>c.index%3===1));
+result=Q.select(candidates.map(c=>({...c,pixels:[50]})));assert.equal(result.selected.length,1);assert.ok(result.duplicates>0);
+result=Q.select(candidates.map(c=>({...c,sharpness:c.index/10})));assert.equal(result.selected.length,1);assert.equal(result.fallback,true);assert.equal(result.selected[0].index,23);
+assert.equal(Q.select([]).selected.length,0);
+console.log('Video quality: sharpness, temporal coverage, duplicate removal and low-quality fallback passed');

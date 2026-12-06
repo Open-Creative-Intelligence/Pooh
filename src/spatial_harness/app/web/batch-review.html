@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>批量采用白模 · Pooh 工作台</title>
+  <link rel="icon" href="/brand/pooh-mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/batch-review.css?v=1">
+  <script defer src="/workbench-http.js?v=1"></script>
+  <script type="module" src="/batch-review.js?v=1"></script>
+</head>
+<body>
+<header class="top"><a href="/" class="brand"><img src="/brand/pooh-mark-3d.svg" width="26" height="26" alt="">POOH 工作台</a><a id="gallery" hidden>逐帧复查</a></header>
+<main>
+  <div class="heading"><div><h1>批量采用白模</h1><p id="collection"></p></div><button type="button" id="refresh">刷新状态</button></div>
+  <p id="notice" role="status">正在读取项目…</p>
+  <div class="work-area">
+    <section class="list-panel" aria-label="待选项目">
+      <div class="list-tools"><label><input id="all" type="checkbox" disabled>全选可采用项</label><span id="total"></span></div>
+      <ul id="projects"></ul>
+    </section>
+    <section class="preview-panel" aria-label="候选预览">
+      <div class="preview-head"><h2 id="preview-title">候选预览</h2><a id="open-project" target="_blank" rel="noopener" hidden>打开三维场景 ↗</a></div>
+      <label for="variant" id="version-label">候选版本</label>
+      <select id="variant" disabled></select>
+      <div class="media" id="media">
+        <video id="movie" controls playsinline preload="metadata" hidden></video>
+        <img id="still" alt="该候选的预览图" hidden><span id="no-preview">选择项目查看候选</span>
+      </div>
+      <p id="media-label"></p><p id="review-note"></p>
+      <a id="evidence" target="_blank" rel="noopener" hidden>查看同帧对照 ↗</a>
+    </section>
+  </div>
+</main>
+<footer><div><strong id="count" aria-live="polite">已选 0 项</strong><small>采用后将更新所选项目的当前白模，旧版本保存在项目历史中。</small></div><button id="adopt" type="button" disabled>采用所选</button></footer>
+</body>
+</html>

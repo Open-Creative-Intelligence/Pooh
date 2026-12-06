@@ -1,0 +1,5 @@
+const fs=require('fs'),vm=require('vm'),assert=require('node:assert/strict');
+const context={window:{}};vm.runInNewContext(fs.readFileSync('src/spatial_harness/app/web/view-image-frame-list.js','utf8'),context);const L=context.window.PoohFrameList,C=(()=>{const ctx={};vm.runInNewContext(fs.readFileSync('src/spatial_harness/app/web/view-image-canvas-core.js','utf8'),ctx);return ctx.PoohImageCanvasCore;})();
+const frames=[{id:'a'},{id:'b',enabled:false},{id:'c'}];assert.deepEqual(Array.from(L.enabled(frames),f=>f.id),['a','c']);assert(L.common({frames:['a','b','c']},frames));assert(!L.common({frames:['a','c']},frames));assert(!L.common({connected:false},frames));assert(L.common({frames:[]},frames));
+assert.deepEqual(Array.from(C.reorder(frames,'c','a'),f=>f.id),['c','a','b']);assert.deepEqual(Array.from(L.enabled(C.reorder(frames,'c','a')),f=>f.id),['c','a']);for(const [status,label] of Object.entries({idle:'待准备',reviewed:'方案已核对',queued:'排队中',running:'生成中',candidate_available:'已出图',failed:'失败'}))assert.equal(L.state({status}),label);
+console.log('Frame checklist: selection, shared-reference scope, ordered submission/storyboard and status badges passed');

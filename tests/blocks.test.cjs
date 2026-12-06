@@ -1,0 +1,22 @@
+const assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs'),ctx={};vm.createContext(ctx);for(const f of ['vendor/three.min.js','blocks-core.js'])vm.runInContext(fs.readFileSync(__dirname+'/../src/spatial_harness/app/web/'+f,'utf8'),ctx);const T=ctx.THREE,C=ctx.PoohBlocksCore;
+const scene=new T.Group(),mesh=(name,parent=scene)=>{const m=new T.Mesh(new T.BoxGeometry(.5,1,.4),new T.MeshStandardMaterial());m.name=name;parent.add(m);return m;};
+const actor=new T.Group();actor.name='person';actor.userData.pooh_actor=true;scene.add(actor);const chest=mesh('chest',actor),arm=mesh('arm',actor);arm.position.x=10;const hand=new T.Group();hand.name='hand';actor.add(hand);const staff=mesh('held staff',hand),animal=new T.Group();animal.name='dog root';animal.userData.asset_label='dog';scene.add(animal);mesh('body',animal).scale.set(2,.6,3);mesh('head',animal).position.z=1;
+const chair=mesh('chair'),prop=mesh('moving crate'),bound=mesh('cup'),cam=new T.PerspectiveCamera();cam.name='camera';scene.add(cam);
+scene.animations=[new T.AnimationClip('move',20,[new T.VectorKeyframeTrack('moving crate.position',[0,20],[0,0,0,1,0,0]),new T.VectorKeyframeTrack('camera.position',[0,20],[0,0,0,1,0,0])])];
+const groups=C.dynamicObjects(T,scene,{records:[{name:'cup',constraints:[{type:'CHILD_OF',target:'person'}]}]});
+assert.equal(groups.find(g=>g.root===actor).kind,'actor');assert.equal(groups.find(g=>g.root===animal).kind,'animal');assert.equal(groups.find(g=>g.root===staff).kind,'prop');assert.ok(groups.find(g=>g.root===bound).reasons.some(r=>r.includes('Child Of')));assert.ok(groups.some(g=>g.root===prop));assert.ok(!groups.some(g=>g.root===chair||g.root===cam));assert.ok(!groups.find(g=>g.root===actor).meshes.includes(staff));
+scene.updateMatrixWorld(true);const human=C.sample(T,groups.find(g=>g.root===actor));assert.ok(human.size[0]<1,'outstretched arms cannot inflate shoulder width');
+const quad=C.sample(T,groups.find(g=>g.root===animal));assert.ok(Math.max(quad.size[0],quad.size[2])>quad.size[1],'quadruped keeps horizontal body proportions');
+assert.deepEqual(JSON.parse(JSON.stringify(C.dimensions([{size:[1,2,1],center:[0,1,0]},{size:[100,200,100],center:[0,100,0]},{size:[1,2,1],center:[0,1,0]}],'prop'))),{size:[1,2,1],center:[0,1,0]});
+assert.equal(C.kind({segmentation_class:'horse'}),'animal');assert.equal(C.kind({asset_role:'person'}),'actor');assert.equal(C.kind({asset_label:'panda',pooh_actor:true}),'animal');
+const split=new T.Group();for(const n of ['p0-o0 torso','p0-o0 head','p0-o0 arm','wall'])mesh(n,split);const records=C.records([{actors:{'p0-o0':{semantic_identity:'Po giant panda'}}}]);const g=C.dynamicObjects(T,split,{records});assert.equal(g.length,1);assert.equal(g[0].kind,'animal');assert.equal(g[0].meshes.length,3);
+// A transformed root must not make local bounds grow with world yaw.
+const before=C.sample(T,groups.find(g=>g.root===animal)).size;animal.rotation.y=1;scene.updateMatrixWorld(true);const after=C.sample(T,groups.find(g=>g.root===animal)).size;assert.ok(after.every((x,i)=>Math.abs(x-before[i])<1e-5));
+console.log('Blocks: actors, semantic animals, held and keyed props, camera/static exclusion, local median sizes and shoulders passed');
+
+// A legacy split rig has a stationary armature container and a moving torso.
+const legacy=new T.Group(),carrier=new T.Group();carrier.name='p1 body skeleton';legacy.add(carrier);const torso=mesh('p1 torso',carrier),head=mesh('p1 head',carrier);head.position.y=1;legacy.animations=[new T.AnimationClip('body',1,[new T.VectorKeyframeTrack('p1 torso.position',[0,1],[0,0,0,2,0,0])])];const moving=C.dynamicObjects(T,legacy,{records:[{id:'p1',kind:'actor'}]})[0];assert.equal(moving.root,torso);legacy.updateMatrixWorld(true);const first=C.objectFrame(T,moving).elements[12];torso.position.x=2;legacy.updateMatrixWorld(true);assert.equal(C.objectFrame(T,moving).elements[12]-first,2);
+
+const d={actors:[{id:'actor'}],crowds:[],props:[{id:'cat',name:'cat',held:null,keys:[{}]},{id:'static',name:'chair',held:null,keys:[{}]},{id:'held',name:'box',held:{actor:'actor'},keys:[{}]},{id:'moving',name:'box',held:null,keys:[{},{}]}]};assert.deepEqual(Array.from(C.dynamicObjects(T,null,{stage:d}),x=>x.id),['actor','cat','held','moving']);
+
+assert.equal(C.kind({asset_label:'cat_proxy',pooh_actor:true}),'animal');assert.equal(C.kind({segmentation_class:'red-panda_body'}),'animal');

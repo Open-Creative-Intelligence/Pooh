@@ -1,0 +1,10 @@
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict'),path=require('node:path');
+const ctx={};vm.createContext(ctx);vm.runInContext(fs.readFileSync(path.join(__dirname,'../src/spatial_harness/app/web/visual-annotations.js'),'utf8'),ctx);
+const {shape,move}=ctx.PoohAnnotationMath;
+const arrow=shape('arrow',[.8,.7],[.2,.1],'target at end');
+assert.equal(arrow.end[0],.2);assert.equal(arrow.note,'target at end');
+const shifted=move(arrow,1,-1);assert.equal(shifted.start[0],1);assert.equal(shifted.end[1],0);assert.equal(arrow.start[0],.8);
+assert.ok(Math.abs((shifted.start[0]-shifted.end[0])-.6)<1e-9);
+assert.throws(()=>shape('arrow',[0,0],[NaN,1]));assert.throws(()=>shape('box',[-1,0],[1,1]));assert.throws(()=>shape('box',[.1,.1],[.1,.1]));
+assert.equal(shape('box',[.9,.9],[.2,.2]).start[0],.9);assert.equal(shape('box',[0,0],[1,1],'x'.repeat(2100)).note.length,2000);
+console.log('Visual annotations: arrow direction, bounded translation, immutable drafts and invalid coordinates passed');

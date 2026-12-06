@@ -1,0 +1,30 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');const ctx={console};vm.createContext(ctx);for(const f of ['vendor/three.min.js','blocks-core.js','scene-animation.js'])vm.runInContext(fs.readFileSync(__dirname+'/../src/spatial_harness/app/web/'+f,'utf8'),ctx);
+const T=ctx.THREE,els=new Map(),listeners={},data=new Map();let inaccessible=false;
+function element(){const e={style:{},attributes:{},append(){},setAttribute(k,v){this.attributes[k]=v;},getContext(){return {fillRect(){},fillText(){}};}};Object.defineProperty(e,'id',{set(v){els.set(v,e);}});return e;}const get=id=>{if(!els.has(id))els.set(id,element());return els.get(id);};
+const model=new T.Group(),actor=new T.Group();actor.userData.pooh_actor=true;actor.name='Person';model.add(actor);const body=new T.Mesh(new T.BoxGeometry(.5,1.7,.3),new T.MeshStandardMaterial());body.name='chest';actor.add(body);const chair=new T.Mesh(new T.BoxGeometry(),new T.MeshStandardMaterial());chair.name='chair';model.add(chair);const scene=new T.Scene();scene.add(model);
+Object.assign(ctx,{THREE:T,model,scene,state:{project:{id:'one'}},document:{getElementById:get,createElement:element},localStorage:{getItem(k){if(inaccessible)throw Error('denied');return data.get(k);},setItem(k,v){if(inaccessible)throw Error('denied');data.set(k,v);}},workbenchFetch:async()=>({ok:false}),requestDraw(){},setInterval(){},CustomEvent:class{constructor(type){this.type=type;}},addEventListener(k,fn){listeners[k]=fn;},dispatchEvent(e){listeners[e.type]?.();},poohStage:{doc:{actors:[],props:[],crowds:[],scale:{units:1}},healthScene:()=>({figures:new Map(),props:new Map(),crowds:new Map()})}});ctx.window=ctx;
+vm.runInContext(fs.readFileSync(__dirname+'/../src/spatial_harness/app/web/blocks-view.js','utf8'),ctx);
+(async()=>{const api=ctx.poohBlocks,material=body.material,other=chair.material;await api.set(true);assert.equal(api.active(),true);assert.equal(get('blocks-toggle').attributes['aria-pressed'],'true');
+api.frame(()=>{assert.notEqual(body.material,material);assert.equal(chair.material,other);api.without(()=>assert.equal(body.material,material));assert.notEqual(body.material,material);});assert.equal(body.material,material);assert.equal(body.visible,true);
+api.frame(()=>{
+ const root=scene.children.find(node=>node.userData.blocksProxy);
+ const names=[];root.traverseVisible(node=>{if(node.userData.blockName)names.push(node);});
+ assert.ok(names.length>0);
+ assert.throws(()=>api.withoutNames(()=>{
+  assert.ok(names.every(name=>!name.visible));
+  api.withoutNames(()=>assert.ok(names.every(name=>!name.visible)));
+  throw Error('Capture failed');
+ }),/Capture failed/);
+ assert.ok(names.every(name=>name.visible),'Failed exports must restore editor labels');
+ names[0].visible=false;
+ api.withoutNames(()=>assert.ok(names.every(name=>!name.visible)));
+ assert.equal(names[0].visible,false,'Keep a label that was already hidden unchanged');
+ names[0].visible=true;
+});
+assert.throws(()=>api.frame(()=>{throw Error('draw failed');}));assert.equal(body.material,material);await api.set(false);api.frame(()=>assert.equal(body.material,material));
+await api.set(true);ctx.state.project={id:'two'};api.sync();assert.equal(api.active(),false);ctx.state.project={id:'one'};api.sync();await api.prepare();assert.equal(api.active(),true);
+inaccessible=true;await api.set(false);await api.set(true);assert.equal(api.active(),true);assert.equal(api.report().length,1);
+const crowdMesh=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshStandardMaterial(),2);scene.add(crowdMesh);const crowdMaterial=crowdMesh.material;
+ctx.poohStage.healthScene=()=>({figures:new Map(),props:new Map(),crowds:new Map([['test',{meshes:[crowdMesh],people:[{x:0,y:0,z:0,height:1.7,yaw:0,color:'#5899c7'},{x:2,y:0,z:1,height:1.6,yaw:1,color:'#d38c52'}]}]])});
+api.frame(()=>{assert.notEqual(crowdMesh.material,crowdMaterial);const proxy=scene.children.find(n=>n.userData.blocksProxy).children.find(n=>n.userData.count===2);assert.equal(proxy.children.length,3);assert.ok(proxy.children.every(n=>n.isInstancedMesh&&n.count===2));const m=new T.Matrix4();proxy.children[0].getMatrixAt(1,m);assert.ok(Math.abs(m.elements[12]-2)<1e-6);});assert.equal(crowdMesh.material,crowdMaterial);
+console.log('Blocks view: temporary dressing, static/material/visibility restoration, exception and original-view restoration, project persistence and unavailable storage passed');})().catch(e=>{console.error(e);process.exitCode=1;});
