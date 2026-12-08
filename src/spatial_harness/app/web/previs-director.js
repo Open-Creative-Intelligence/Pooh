@@ -1160,7 +1160,9 @@
   let original = null,
     reading = [];
   async function ask(instruction, extra, image, sourceIntent = null) {
-    const codex = window.poohCodexModels?.selection?.() || {};
+    const accountAgent = ['minimax', 'deepseek-harness'].includes($('backend').value);
+    const codex = accountAgent ? {} : window.poohCodexModels?.selection?.() || {};
+    const agent = accountAgent ? window.poohAgentAccounts?.selection?.() || {} : {};
     const projectId = state.project.id;
     const url = '/api/projects/' + projectId + '/director';
     if (!sourceIntent && window.poohWatch?.needed()) original ||= await window.poohWatch.look();
@@ -1184,6 +1186,7 @@
       history,
       ...(codex.codex_model ? { model: codex.codex_model } : {}),
       ...(codex.codex_effort ? { effort: codex.codex_effort } : {}),
+      ...(accountAgent ? { agent: $('backend').value, ...(agent.agent_model ? { model: agent.agent_model } : {}) } : {}),
       ...extra
     };
     const turn = await api(url, { method: 'POST', body: JSON.stringify(payload) });

@@ -396,7 +396,7 @@ def view_image_routes(store, guard, body, *, bridge=None, allow_execution=False)
         generation_inputs(folder, dict(task,confirmed_plan_sha256=sha))
         try:
             if not task.get('edit') and not (await bridge.status())['connected']:
-                return JSONResponse({'error':'请在“账号与 ChatGPT”中连接后再生成图片。'},409)
+                return JSONResponse({'error':'请在“账号与连接”中连接后再生成图片。'},409)
             caps = {'imageGeneration':True} if task.get('edit') else await bridge._rpc('modelProvider/capabilities/read', {})
             if caps.get('imageGeneration') is not True:
                 return JSONResponse({'error':'当前 Codex 连接没有图片生成能力，请更新 Codex 或检查账号。'},409)

@@ -1,7 +1,7 @@
-"""ChatGPT-authenticated App Server adapter; Codex owns the model/tool loop.
+"""Account-backed scene execution; the selected runtime owns the model/tool loop.
 
-Only the existing workspace-scoped MCP tools can edit the candidate. There is no
-API-key conversion, secondary model call, or unrestricted shell fallback.
+Codex uses App Server; ACPConnection maps official ACP agents into the same
+internal event contract. The candidate and workspace-scoped MCP tools are shared.
 """
 from __future__ import annotations
 
@@ -84,21 +84,22 @@ def sha(path):
     return h.hexdigest()
 
 
-def prepare(ws, model=None, effort=None):
+def prepare(ws, model=None, effort=None, *, provider='codex'):
     dest = stage_skill(ws)
     sculpt_gate.reset(ws)
-    record = {'schema': 'pooh-codex-edit-v1', 'started_at': time.time(),
+    record = {'schema': 'pooh-codex-edit-v1' if provider == 'codex' else 'pooh-agent-edit-v1', 'started_at': time.time(),
               'skill_files': {str(p.relative_to(dest)): sha(p) for p in sorted(dest.rglob('*')) if p.is_file()},
-              'inputs': {}, 'execution': 'codex_app_server_chatgpt',
+              'inputs': {}, 'execution': 'codex_app_server_chatgpt' if provider == 'codex' else provider + '_acp_account',
               'quality_status': 'unverified'}
     for name in ('work/scene.blend', 'work/scene.glb', 'evidence/feedback.json',
                  'evidence/brief.json', 'evidence/marked.png', 'evidence/reconstruction/manifest.json'):
         p = ws.path(name)
         if p.is_file(): record['inputs'][name] = sha(p)
-    write_json(ws.path('logs/codex-run-record.json'), record)
+    record_path = 'logs/codex-run-record.json' if provider == 'codex' else 'logs/agent-run-record.json'
+    write_json(ws.path(record_path), record)
     # Codex edits via constrained existing MCP tools, not its builtin shell/patch tools.
     config = {
-        'model_provider': 'openai',
+        'model_provider': 'openai' if provider == 'codex' else provider,
         'features': {'shell_tool': False, 'apps': False, 'multi_agent': False, 'memories': False},
         'web_search': 'disabled',
         'mcp_servers': {'spatial': {
@@ -112,17 +113,24 @@ def prepare(ws, model=None, effort=None):
     }
     if effort is not None: config['model_reasoning_effort'] = effort
     params = {'cwd': str(ws.root), 'approvalPolicy': 'never', 'sandbox': 'read-only',
-              'developerInstructions': RULES, 'config': config}
-    selected_model = model or os.getenv('POOH_CODEX_MODEL')
+              'developerInstructions': RULES if provider == 'codex' else RULES.replace('logs/codex-run-record.json', record_path), 'config': config}
+    if provider != 'codex':
+        # ACP has no standard App Server sandbox/feature contract. Do not record
+        # unsupported restrictions as if the external runtime enforced them.
+        params.pop('approvalPolicy')
+        params.pop('sandbox')
+        config.pop('features')
+        config.pop('web_search')
+    selected_model = model or (os.getenv('POOH_CODEX_MODEL') if provider == 'codex' else None)
     if selected_model: params['model'] = selected_model
     record['requested_model'] = selected_model
     record['requested_reasoning_effort'] = effort
-    write_json(ws.path('logs/codex-run-record.json'), record)
-    write_json(ws.path('logs/codex-runtime-config.json'), params)
+    write_json(ws.path(record_path), record)
+    write_json(ws.path('logs/codex-runtime-config.json' if provider == 'codex' else 'logs/agent-runtime-config.json'), params)
     return params, dest / 'SKILL.md', record
 
 
-def usage_report(total=None, tool_calls=0, complete=False):
+def usage_report(total=None, tool_calls=0, complete=False, *, provider='codex'):
     total = total if isinstance(total, dict) else {}
     def n(key):
         value = total.get(key)
@@ -136,7 +144,8 @@ def usage_report(total=None, tool_calls=0, complete=False):
             'call_count': None, 'tool_calls': tool_calls, 'turn_count': 1,
             'usage_complete': complete and inp is not None and out is not None,
             'estimated_cost_usd': None, 'estimated_cost_upper_usd': None,
-            'billing_status': 'chatgpt_plan_not_api_billing', 'token_scope': 'this_codex_thread'}
+            'billing_status': 'chatgpt_plan_not_api_billing' if provider == 'codex' else 'agent_account_usage_unknown',
+            'token_scope': 'this_codex_thread' if provider == 'codex' else 'this_agent_session', 'provider': provider}
 
 
 # After the soft budget the turn is interrupted and the same conversation is asked to hand in what it has; the user can
@@ -185,10 +194,14 @@ def _mcp_error(item):
 
 
 async def run(bridge, ws, task, timeout, on_event=None, *, model=None, effort=None, budget=None, max_saves=None):
+    provider = getattr(bridge, 'provider', 'codex')
+    label = getattr(bridge, 'spec', {}).get('name', 'Codex')
+    expected_provider = 'openai' if provider == 'codex' else provider
+    record_path = 'logs/codex-run-record.json' if provider == 'codex' else 'logs/agent-run-record.json'
     if bridge.execution_lock.locked():
-        raise ValueError('Codex 已有任务运行中，请等待结束或先停止该任务。')
+        raise ValueError(label + ' 已有任务运行中，请等待结束或先停止该任务。')
     async with bridge.execution_lock:
-        result = {'ok': False, 'engine': 'codex', 'model': None, 'needs_manual_review': True,
+        result = {'ok': False, 'engine': 'codex' if provider == 'codex' else 'acp', 'provider': provider, 'model': None, 'needs_manual_review': True,
                   'output': '', 'tool_calls': 0, 'call_count': None}
         thread_id = turn_id = None
         queue = asyncio.Queue(maxsize=1024)
@@ -208,7 +221,9 @@ async def run(bridge, ws, task, timeout, on_event=None, *, model=None, effort=No
         record = None
 
         def event(stage, message, **fields):
-            if on_event: on_event({'stage': stage, 'message': message, **fields})
+            if provider != 'codex' and stage.startswith('codex_'):
+                stage = 'agent_' + stage.removeprefix('codex_')
+            if on_event: on_event({'stage': stage, 'message': message.replace('Codex', label), **fields})
 
         def tool_event(method, item):
             key = item.get('id')
@@ -244,9 +259,11 @@ async def run(bridge, ws, task, timeout, on_event=None, *, model=None, effort=No
 
         async def execute():
             nonlocal thread_id, turn_id, total, terminal, last_message_emit, record
-            if not (await bridge.status())['connected']:
-                raise CodexConnectionError('请先在“账号与 ChatGPT”中登录，再运行 Codex。')
-            params, skill, record = prepare(ws, model=model, effort=effort)
+            # ACP authenticates and validates the account route when creating
+            # the session, including after a previous round closed its process.
+            if provider == 'codex' and not (await bridge.status())['connected']:
+                raise CodexConnectionError('请先在“账号与连接”中登录，再运行 Codex。')
+            params, skill, record = prepare(ws, model=model, effort=effort, provider=provider)
             inputs = [{'type': 'text', 'text': '$pooh-world\n' + task},
                       {'type': 'skill', 'name': 'pooh-world', 'path': str(skill)}]
             feedback_file = ws.path('evidence/feedback.json')
@@ -259,7 +276,7 @@ async def run(bridge, ws, task, timeout, on_event=None, *, model=None, effort=No
                 except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError) as exc:
                     review = {'status': 'unavailable', 'reason': str(exc)[:240]}
                 record['video_track_review'] = review
-                write_json(ws.path('logs/codex-run-record.json'), record)
+                write_json(ws.path(record_path), record)
                 if review['status'] == 'ready':
                     inputs.append({'type':'text','text': 'Review these paired original and SAM views before blocking. '
                         'Frame labels use original decoder indices. Confirm identities per shot and cite frame, track and visible cue. '
@@ -272,8 +289,8 @@ async def run(bridge, ws, task, timeout, on_event=None, *, model=None, effort=No
             event('codex_starting', '正在创建 Codex 会话并加载白模 Skill')
             reply = await bridge._rpc('thread/start', params)
             thread_id = reply['thread']['id']
-            if reply.get('modelProvider', 'openai') != 'openai':
-                raise CodexConnectionError('Codex 会话未使用预期的 OpenAI 连接，已停止调用。')
+            if reply.get('modelProvider', expected_provider) != expected_provider:
+                raise CodexConnectionError('Agent 会话未使用预期的模型连接，已停止调用。')
             if params.get('model') and reply.get('model') != params['model']:
                 raise CodexConnectionError('Codex 返回的模型与所选模型不一致，已停止，未开始生成。')
             result.update(thread_id=thread_id, model=reply.get('model') or params.get('model'))
@@ -369,7 +386,7 @@ async def run(bridge, ws, task, timeout, on_event=None, *, model=None, effort=No
                 if data.get('turnId') and data['turnId'] != turn_id: continue
                 if method == 'thread/tokenUsage/updated':
                     total = (data.get('tokenUsage') or {}).get('total')
-                    write_json(ws.path('logs/runtime-usage-live.json'), usage_report(total, result['tool_calls']))
+                    write_json(ws.path('logs/runtime-usage-live.json'), usage_report(total, result['tool_calls'], provider=provider))
                     event('usage', 'Codex 用量已更新；ChatGPT 套餐消耗不等同于 API 账单')
                 elif method == 'item/agentMessage/delta':
                     key = str(data.get('itemId', 'message'))
@@ -445,7 +462,9 @@ async def run(bridge, ws, task, timeout, on_event=None, *, model=None, effort=No
                             event('tool_error', f'{tool}：{error}'[:500], tool=tool, error=error,
                                   tool_calls=result['tool_calls'])
             result['output'] = '\n'.join(messages.values())[-12000:]
-            usage = usage_report(total, result['tool_calls'], terminal)
+            usage = usage_report(total, result['tool_calls'], terminal, provider=provider)
+            if provider != 'codex' and result.get('error'):
+                result['error'] = result['error'].replace('Codex', label)
             write_json(ws.path('logs/usage.json'), usage)
             write_json(ws.path('logs/runtime-result.json'), result)
             if record:
@@ -453,5 +472,5 @@ async def run(bridge, ws, task, timeout, on_event=None, *, model=None, effort=No
                               model=result['model'], execution_ok=result['ok'],
                               outputs={str(p.relative_to(ws.root)): sha(p) for p in ws.path('work').rglob('*')
                                        if p.is_file() and p.suffix in ('.py', '.blend', '.glb', '.png')})
-                write_json(ws.path('logs/codex-run-record.json'), record)
+                write_json(ws.path(record_path), record)
         return result

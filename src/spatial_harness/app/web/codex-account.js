@@ -9,7 +9,7 @@
  const request=(path,options)=>window.api(path,options);
  function officialLink(value){try{const u=new URL(value);return u.origin==='https://auth.openai.com'&&u.pathname==='/codex/device'&&!u.search&&!u.hash&&!u.username&&!u.password;}catch{return false;}}
  function clearLogin(){loginBox.hidden=true;link.removeAttribute('href');code.textContent='';}
- function buttons(){start.disabled=busy;cancel.disabled=busy;logout.disabled=busy;refresh.disabled=busy;use.disabled=busy||!view.execution_ready;logout.disabled=busy||!!view.busy;start.hidden=!!view.connected||!!view.login;cancel.hidden=!view.login;logout.hidden=!view.connected;}
+ function buttons(){start.disabled=busy;cancel.disabled=busy;logout.disabled=busy;refresh.disabled=busy;use.disabled=busy||!view.execution_ready;logout.disabled=busy||!!view.busy;start.hidden=!!view.connected||!!view.login;cancel.hidden=!view.login;logout.hidden=!view.connected;use.hidden=!view.connected;get('account-codex-model-field').hidden=!view.connected;window.poohAccountPanel?.status('codex',{...view,checking:busy});}
  function render(value){
   view=value;window.poohSetCodexStatus?.(value);status.textContent=value.message||'尚未连接 ChatGPT。';clearLogin();
   if(value.login){
@@ -34,11 +34,11 @@
    if(stamp===epoch&&panel.open){status.textContent=error.message||'连接失败，请重试。';clearLogin();view={connected:false,login:null};window.poohSetCodexStatus?.(view);}
   }finally{busy=false;buttons();if(stamp===epoch)schedule();else if(panel.open)run('status');}
  }
- get('open-pooh-account').onclick=()=>{if(!panel.open)panel.showModal();run('status');};
+ get('open-pooh-account').onclick=()=>{if(window.poohAccountPanel)return window.poohAccountPanel.open();if(!panel.open)panel.showModal();run('status');window.poohAgentAccounts?.refresh(get('account-agent-provider').value);};
  get('close-pooh-account').onclick=()=>panel.close();
  panel.addEventListener('close',()=>{epoch++;clearTimeout(timer);clearLogin();});
  use.onclick=()=>{if(!view.execution_ready)return;window.poohUseCodex?.();panel.close();};
  start.onclick=()=>run('login');cancel.onclick=()=>run('cancel');logout.onclick=()=>run('logout');refresh.onclick=()=>run('status');
  // No tokens, device codes or account payloads are written to browser storage.
- window.poohCodexAccount={open(){get('open-pooh-account').onclick();}};
+ window.poohCodexAccount={refresh(){return run('status');},open(){if(window.poohAccountPanel)return window.poohAccountPanel.open('codex');get('open-pooh-account').onclick();}};
 })();

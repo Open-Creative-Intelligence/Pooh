@@ -219,9 +219,11 @@ class CodexSelection(BaseModel):
 class RunRequest(CodexSelection):
     model_config = ConfigDict(extra='forbid')
     feedback_id: str = Field(pattern=r'^[a-f0-9]{32}$')
-    engine: str = Field(default='opencode', pattern=r'^(opencode|codex)$')
+    engine: str = Field(default='opencode', pattern=r'^(opencode|codex|acp)$')
     backend: str
     orchestrator: str = Field(default="openai", min_length=1, max_length=200)
+    agent_model: str | None = Field(default=None, min_length=1, max_length=1000)
+    agent_effort: str | None = Field(default=None, pattern=r'^[a-z0-9_-]{1,32}$')
 
 
 class Store:
@@ -393,12 +395,16 @@ class Store:
         return self.checkpoint(project, '恢复历史版本')
 
 
-def create_app(root: Path, *, source: Path | None = None, allow_execution=False, runner=None, connection_probe=None, blender_probe=None, diagnosis_runner=None, codex_connection=None, blender_provisioner=None, gpu_perception=None, gpu_setup=None):
+def create_app(root: Path, *, source: Path | None = None, allow_execution=False, runner=None, connection_probe=None, blender_probe=None, diagnosis_runner=None, codex_connection=None, blender_provisioner=None, gpu_perception=None, gpu_setup=None, agent_connections=None):
     # Legacy launchers may pass source; never import demo or experiment data from it.
     experimental_location_3d = os.environ.get('POOH_EXPERIMENTAL_LOCATION_3D') == '1'
     from spatial_harness.agent.codex_connection import CodexConnection
     from spatial_harness.app.codex_account import account_routes
     codex_connection = codex_connection or CodexConnection()
+    from spatial_harness.agent.acp_connection import ACPConnection, AGENTS
+    from spatial_harness.app.agent_accounts import agent_account_routes
+    agent_connections = {name: (agent_connections or {}).get(name) or ACPConnection(name) for name in AGENTS}
+    account_connections = {'codex': codex_connection, **agent_connections}
     store = Store(root)
     token = secrets.token_urlsafe(32)
     connection_lock = asyncio.Lock()
@@ -431,6 +437,7 @@ def create_app(root: Path, *, source: Path | None = None, allow_execution=False,
                 task.cancel()
         await asyncio.gather(*store.tasks.values(), return_exceptions=True)
         await codex_connection.close()
+        await asyncio.gather(*(bridge.close() for bridge in agent_connections.values()))
         if connection["connected"]:
             restore_connection()
 
@@ -553,7 +560,7 @@ def create_app(root: Path, *, source: Path | None = None, allow_execution=False,
     async def bootstrap(request):
         projects = store.list_projects()
         return JSONResponse({'token': token, 'projects': projects, 'providers': provider_status(),
-                             'backends': list(MODEL_BACKENDS) + ['codex'], 'agent_engines': ['opencode', 'codex'], 'execution_enabled': allow_execution,
+                             'backends': list(MODEL_BACKENDS) + ['codex', *AGENTS], 'agent_engines': ['opencode', 'codex', 'acp'], 'execution_enabled': allow_execution,
                              'video_breakdown_enabled': True,
                              'location_verification_enabled': bool(experimental_location_3d and gpu_perception and
                                  gpu_perception.snapshot().get('state') in ('checking', 'ready')),
@@ -995,10 +1002,10 @@ def create_app(root: Path, *, source: Path | None = None, allow_execution=False,
         job = read_json(path)
         async def diagnostic_gate():
             nonlocal context
-            if data.engine == 'codex':
+            if data.engine in ('codex', 'acp'):
                 # Codex inspects evidence in the same authenticated conversation.
                 # API-based diagnosis is neither required nor silently invoked.
-                job['diagnosis'] = {'status': 'disabled', 'reason': 'codex_reviews_within_turn'}
+                job['diagnosis'] = {'status': 'disabled', 'reason': 'codex_reviews_within_turn' if data.engine == 'codex' else 'agent_reviews_within_turn'}
                 return True
             if not job.get('diagnosis'):
                 from spatial_harness.agent.diagnosis import diagnose
@@ -1073,17 +1080,20 @@ def create_app(root: Path, *, source: Path | None = None, allow_execution=False,
                 event({'stage': 'editing', 'message': '场景已加载，准备请求 coding agent'})
                 from spatial_harness.tools import dispatch_tool
                 codex_executor = None
-                if data.engine == 'codex':
+                if data.engine in ('codex', 'acp'):
                     from spatial_harness.agent.codex_runtime import run as run_codex
                     async def codex_executor(name, workspace, task, timeout, on_event=None, engine=None):
-                        return await run_codex(codex_connection, workspace, task, timeout, on_event, model=data.codex_model, effort=data.codex_effort,
+                        return await run_codex(account_connections[data.backend], workspace, task, timeout, on_event,
+                                               model=data.codex_model if data.engine == 'codex' else data.agent_model,
+                                               effort=data.codex_effort if data.engine == 'codex' else data.agent_effort,
                                                budget=soft_budget(), max_saves=round_saves())
                 dispatch = dispatch_tool(branch, max_jobs=1, timeout=job_timeout(), allowed_backends={data.backend}, on_event=event, engine=data.engine, executor=codex_executor)
                 result = await asyncio.wait_for(dispatch(data.backend, context), job_timeout()+600)
-                if data.engine == 'codex':
+                if data.engine in ('codex', 'acp'):
                     job['model'] = result.get('model')
-                    job['codex_thread_id'] = result.get('thread_id')
-                    job['codex_turn_id'] = result.get('turn_id')
+                    prefix = 'codex' if data.engine == 'codex' else 'agent'
+                    job[prefix + '_thread_id'] = result.get('thread_id')
+                    job[prefix + '_turn_id'] = result.get('turn_id')
                 job['geometry_validation'] = result.get('geometry_validation')
                 job['temporal_validation'] = result.get('temporal_validation')
                 job['visual_review'] = result.get('visual_review')
@@ -1162,12 +1172,12 @@ def create_app(root: Path, *, source: Path | None = None, allow_execution=False,
         try: return max(0, int(os.getenv('SPATIAL_SOFT_BUDGET', '300')))
         except ValueError: return 300
 
-    def require_idle_codex_job():
+    def require_idle_codex_job(bridge=None):
         from spatial_harness.agent.codex_connection import CodexConnectionError
         if connection_lock.locked():
             raise ValueError('正在检查连接，请稍后提交任务。')
         try:
-            codex_connection.require_idle()
+            (bridge or codex_connection).require_idle()
         except CodexConnectionError:
             raise ValueError('Codex 正在修改场景，请等待当前任务结束后再提交。') from None
         if any(not task.done() for task in store.tasks.values()):
@@ -1198,6 +1208,8 @@ def create_app(root: Path, *, source: Path | None = None, allow_execution=False,
         if store.busy(pid):
             raise ValueError('该场景已有任务正在运行')
         data = RunRequest.model_validate(await body(request, 5000))
+        if data.engine != 'acp' and (data.agent_model is not None or data.agent_effort is not None):
+            raise ValueError('Agent 模型选项只能用于 ACP 执行方式。')
         if data.engine == 'codex':
             if data.backend != 'codex':
                 raise ValueError('Codex 任务必须选择 ChatGPT / Codex 连接，不能使用 API Key 服务。')
@@ -1207,7 +1219,7 @@ def create_app(root: Path, *, source: Path | None = None, allow_execution=False,
             try:
                 require_idle_codex_job()
                 if not (await codex_connection.status())['connected']:
-                    raise ValueError('请先在“账号与 ChatGPT”中登录。')
+                    raise ValueError('请先在“账号与连接”中登录。')
                 await codex_connection.validate_model(data.codex_model)
                 if data.codex_effort is not None:
                     await codex_connection.validate_effort(data.codex_model, data.codex_effort)
@@ -1217,6 +1229,20 @@ def create_app(root: Path, *, source: Path | None = None, allow_execution=False,
             require_idle_codex_job()
         elif data.codex_model is not None or data.codex_effort is not None:
             raise ValueError('Codex 模型选项只能用于 Codex 执行方式。')
+        elif data.engine == 'acp':
+            bridge = agent_connections.get(data.backend)
+            if bridge is None:
+                raise ValueError('请选择 MiniMax Code 或 DeepSeek Harness 账号连接。')
+            from spatial_harness.agent.codex_connection import CodexConnectionError
+            from spatial_harness.paths import skill_root
+            skill_root()
+            require_idle_codex_job(bridge)
+            try:
+                await bridge.validate_model(data.agent_model)
+                await bridge.validate_effort(data.agent_model, data.agent_effort)
+            except CodexConnectionError as exc:
+                raise ValueError(str(exc)) from None
+            require_idle_codex_job(bridge)
         elif data.backend not in MODEL_BACKENDS:
             raise ValueError('OpenCode 需要 API 模型服务，请选择 OpenAI 等服务')
         if not runner and data.engine == 'opencode':
@@ -1250,7 +1276,7 @@ def create_app(root: Path, *, source: Path | None = None, allow_execution=False,
             record['references'] = [primary, *(ref for ref in record['references'] if ref['id'] != primary['id'])]
             record.setdefault('camera', {})['output_profile'] = reference_materials.PROFILE
         write_json(branch.path('evidence/feedback.json'), record)
-        if data.engine == 'codex':
+        if data.engine in ('codex', 'acp'):
             # Retain valid candidates with unresolved geometric/visual quality.
             write_json(branch.path('evidence/feedback-policy.json'), {'mode': 'visual_primary_soft',
                        'reason': 'Codex edit candidate; missing geometry is reported, not a static gate'})
@@ -1321,7 +1347,7 @@ def create_app(root: Path, *, source: Path | None = None, allow_execution=False,
                 answer={'choice':choice,**options[choice],'text':text.strip()}
             elif text.strip(): answer={'text':text.strip()}
             else: raise ValueError('请选择修改方向或填写补充说明')
-            if not runner and job.get('engine') != 'codex': credential(job['backend'])
+            if not runner and job.get('engine') == 'opencode': credential(job['backend'])
             branch=Workspace(ws.path(f'jobs/{jid}/branch'))
             if report.get('baseline_digest') and edit_context.scene_digest(branch)!=report['baseline_digest']:
                 raise ValueError('任务分支已改变，请重新提交反馈')
@@ -1336,8 +1362,8 @@ def create_app(root: Path, *, source: Path | None = None, allow_execution=False,
             if job['status'] != 'review':
                 raise ValueError('只能在待确认的结果上继续')
             if not allow_execution: raise ValueError('当前服务未启用 Agent 执行')
-            if job.get('engine') != 'codex': raise ValueError('继续细化或纠正需要 Codex')
-            require_idle_codex_job()
+            if job.get('engine') not in ('codex', 'acp'): raise ValueError('继续细化或纠正需要账号 Agent 连接')
+            require_idle_codex_job(account_connections[job['backend']])
             if store.project(pid)['version'] != job['base_version']:
                 raise ValueError('当前场景已变化，不能在旧版本的结果上继续')
             note = payload.get('note', '')
@@ -1431,7 +1457,7 @@ def create_app(root: Path, *, source: Path | None = None, allow_execution=False,
     from spatial_harness.app.film_export import film_routes
     from spatial_harness.app.film_generate import generate_routes
     from spatial_harness.app.director import director_routes
-    routes = motion_routes(store, guard, body, allow_execution=allow_execution) + generate_routes(store, guard, body, bridge=codex_connection, allow_execution=allow_execution) + director_routes(store, guard, body, bridge=codex_connection, allow_execution=allow_execution) + previs_stage_routes(store, guard, body) + film_routes(store, guard, body) + metric_routes(store, guard, body) + view_image_routes(store, guard, body, bridge=codex_connection, allow_execution=allow_execution) + studio_routes(store, guard, body, allow_execution=allow_execution) + account_routes(codex_connection, guard) + video_breakdown_routes(store, guard, body, codex_connection, allow_execution) + location_verification_routes + [Route('/api/export/mp4', export_mp4, methods=['POST']),
+    routes = motion_routes(store, guard, body, allow_execution=allow_execution) + generate_routes(store, guard, body, bridge=codex_connection, allow_execution=allow_execution) + director_routes(store, guard, body, bridge=codex_connection, allow_execution=allow_execution, connections=account_connections) + previs_stage_routes(store, guard, body) + film_routes(store, guard, body) + metric_routes(store, guard, body) + view_image_routes(store, guard, body, bridge=codex_connection, allow_execution=allow_execution) + studio_routes(store, guard, body, allow_execution=allow_execution) + account_routes(codex_connection, guard) + agent_account_routes(agent_connections, guard, body) + video_breakdown_routes(store, guard, body, codex_connection, allow_execution) + location_verification_routes + [Route('/api/export/mp4', export_mp4, methods=['POST']),
               Route('/api/connection/models', connection_models, methods=['POST']),
               Route('/api/connection/diagnostics', diagnose_connection, methods=['POST']),
               Route('/api/connection', connection_status),

@@ -532,6 +532,7 @@ def main(argv=None):
     parser.add_argument('--object-binding',help='object reference binding browser smoke on a copy; no model calls')
     parser.add_argument('--frame-list',help='six-frame checklist browser smoke on a copy; no paid model calls')
     parser.add_argument('--director-timing',action='store_true',help='verify source animation timing on a disposable site with a simulated Codex bridge')
+    parser.add_argument('--agent-login', action='store_true', help='verify MiniMax login UI on a disposable site with an offline official-CLI-shaped peer')
     parser.add_argument('--reference-materials', action='store_true', help='verify two photo palettes through Blender, the browser and GLB export')
     parser.add_argument('--timeline-view',help='verify timeline scrubbing preserves viewing mode on a fresh copy, no model calls')
     parser.add_argument('--view-image-canvas',help='canvas browser smoke on a fresh project copy, with mocked model calls')
@@ -593,6 +594,8 @@ def main(argv=None):
         return run(args.frame_list,out,os.getenv('POOH_PLATFORM_URL'),frame_list=True)
     if args.director_timing:
         return subprocess.call([sys.executable, str(HERE.parent / 'tests/browser_director_timing.py'), str(out)])
+    if args.agent_login:
+        return subprocess.call([sys.executable, str(HERE.parent / 'tests/browser_agent_login.py'), str(out)])
     if args.reference_materials:
         return subprocess.call([sys.executable, str(HERE.parent / 'tests/browser_reference_materials.py'), str(out)])
     if args.timeline_view:

@@ -84,8 +84,9 @@ def fixture(duration):
 
 
 @contextmanager
-def local_site(root, bridge, *, runner=None):
-    app = create_app(root, allow_execution=True, codex_connection=bridge, runner=runner)
+def local_site(root, bridge, *, runner=None, agent_connections=None):
+    app = create_app(root, allow_execution=True, codex_connection=bridge, runner=runner,
+                     agent_connections=agent_connections)
     with socket.socket() as listener:
         listener.bind(('127.0.0.1', 0))
         listener.listen()

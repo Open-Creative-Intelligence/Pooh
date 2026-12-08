@@ -1,6 +1,6 @@
 # Code map
 
-Pooh separates browser interaction, project storage, agent execution, source evidence and Blender operations. The default workbench connects to Codex through its App Server; optional API adapters use the same project and candidate boundaries.
+Pooh separates browser interaction, project storage, agent execution, source evidence and Blender operations. The default workbench connects to Codex through its App Server. MiniMax Code and DeepSeek Harness account adapters connect through ACP; optional API adapters use the same project and candidate boundaries.
 
 ## Modules
 
@@ -28,6 +28,11 @@ Public entry points remain `spatial-workbench`, `spatial-harness` and the corres
 The browser submits a request with its project and scene version. The server checks the version and active jobs, creates a separate job branch, stages the Skill and evidence, then invokes the selected runtime. Shared tools execute edits in Blender and check the artifacts. A candidate remains separate until the user accepts it. Failed or unknown checks must stay visible; successful file export does not establish visual quality.
 
 `agent/codex_runtime.py` owns the connected Codex execution. `agent/director_runtime.py` supplies director rules and context. `tools.py` and `cc_mcp.py` expose the shared operations. Keep provider credentials and model loops out of browser code. See [Codex connection](codex-local-connection.md) and [optional runtime configuration](../integrations/opencode/README.md).
+
+`agent/acp_connection.py` adapts official account-backed ACP agents to these shared
+scene/director events. Only ACP messages are sent to their subprocesses; no Codex
+process is needed. Requests capture the selected account/model, and account routes
+remain separate from API-key routes. See [account setup and feature scope](agent-accounts.md).
 
 ## Timing, views and materials
 

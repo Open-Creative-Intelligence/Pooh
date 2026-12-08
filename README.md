@@ -29,6 +29,6 @@ Turn any video or image into a 3D world you can step into and direct.
 python -m spatial_harness.workbench --root runs/workbench --port 8766
 ```
 
-Set up your environment using the [installation guide](docs/INSTALL.md), start Pooh with the [command above](#run), then open <http://127.0.0.1:8766> and sign in under **Account & ChatGPT**.
+Set up your environment using the [installation guide](docs/INSTALL.md), start Pooh with the [command above](#run), then open <http://127.0.0.1:8766> and choose a connection under **Accounts and connections**.
 
-Pooh currently supports Codex only. DeepSeek and other APIs are coming soon.
+Scene modeling and directing support Codex, MiniMax Code and DeepSeek Harness account connections. See the [setup guide and feature scope](docs/agent-accounts.md); the new ACP adapters still need validation with your official client and account.

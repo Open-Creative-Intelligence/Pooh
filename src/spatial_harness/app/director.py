@@ -34,9 +34,14 @@ def jpeg(value, side):
 
 
 def parse_request(data):
-    if not isinstance(data, dict) or set(data) - {'instruction', 'shown', 'context', 'history', 'repair', 'review', 'image', 'source', 'model', 'effort'}:
+    if not isinstance(data, dict) or set(data) - {'instruction', 'shown', 'context', 'history', 'repair', 'review', 'image', 'source', 'model', 'effort', 'agent'}:
         raise ValueError('导演要求格式不正确')
     request = {'instruction': text(data.get('instruction'), 4000, '请输入不超过 4000 字的要求')}
+    agent = data.get('agent', 'codex')
+    if agent not in ('codex', 'minimax', 'deepseek-harness'):
+        raise ValueError('请选择支持的导演 Agent 连接。')
+    if 'agent' in data:
+        request['agent'] = agent
     context = data.get('context')
     if not isinstance(context, dict) or len(json.dumps(context, allow_nan=False)) > 300_000:
         raise ValueError('场景信息过大或不正确')
@@ -59,6 +64,8 @@ def parse_request(data):
         request['review'] = {'measures': review['measures']}
     for key, pattern in (('model', r'[A-Za-z0-9._:/-]{1,200}'), ('effort', r'[a-z0-9_-]{1,32}')):
         value = data.get(key)
+        if key == 'model' and agent != 'codex':
+            pattern = r'[^\x00-\x1f]{1,1000}'
         if value is not None and not (isinstance(value, str) and re.fullmatch(pattern, value)):
             raise ValueError('模型设置不正确')
         request[key] = value
@@ -92,7 +99,7 @@ def source_video(project):
     return project.get('synced_source_video') or (videos[0].get('path') if len(videos) == 1 else None)
 
 
-def director_routes(store, guard, body, *, bridge=None, allow_execution=False):
+def director_routes(store, guard, body, *, bridge=None, allow_execution=False, connections=None):
     def root(pid):
         store.project(pid)
         return store.ws(pid).path('evidence/director')
@@ -131,9 +138,10 @@ def director_routes(store, guard, body, *, bridge=None, allow_execution=False):
         sent = await body(request, 14_000_000)
         data, raw = parse_request(sent)
         data['source'], sheets = parse_source(sent)
-        if not allow_execution or bridge is None:
+        agent_bridge = (connections or {}).get(data.get('agent', 'codex'), bridge if data.get('agent', 'codex') == 'codex' else None)
+        if not allow_execution or agent_bridge is None:
             return JSONResponse({'error': '当前工作台未启用 agent 执行。'}, 403)
-        if bridge.execution_lock.locked() or any(not t.done() for t in store.tasks.values()):
+        if agent_bridge.execution_lock.locked() or any(not t.done() for t in store.tasks.values()):
             return JSONResponse({'error': 'Codex 正在执行另一项任务，请等待结束后再试。'}, 409)
         video = source_video(store.project(pid))
         source_intent = data['context'].get('source_animation_intent')
@@ -143,11 +151,11 @@ def director_routes(store, guard, body, *, bridge=None, allow_execution=False):
         from spatial_harness.agent import director_runtime
         from spatial_harness.agent.codex_connection import CodexConnectionError
         try:
-            await bridge.validate_model(data['model'])
-            await bridge.validate_effort(data['model'], data['effort'])
+            await agent_bridge.validate_model(data['model'])
+            await agent_bridge.validate_effort(data['model'], data['effort'])
         except CodexConnectionError as exc:
             return JSONResponse({'error': str(exc)}, 400)
-        if bridge.execution_lock.locked() or any(not t.done() for t in store.tasks.values()):
+        if agent_bridge.execution_lock.locked() or any(not t.done() for t in store.tasks.values()):
             return JSONResponse({'error': 'Codex 正在执行另一项任务，请等待结束后再试。'}, 409)
         jid = uuid.uuid4().hex
         folder = base / jid
@@ -164,7 +172,7 @@ def director_routes(store, guard, body, *, bridge=None, allow_execution=False):
         if section:
             data['project_notes'] = section
         atomic(folder / 'request.json', data)
-        turn = {'id': jid, 'project_notes_sha256': notes_sha, 'created_at': time.time(), 'instruction': data['instruction'], 'marks': len(data['context'].get('marks') or []),
+        turn = {'id': jid, 'agent': data.get('agent', 'codex'), 'project_notes_sha256': notes_sha, 'created_at': time.time(), 'instruction': data['instruction'], 'marks': len(data['context'].get('marks') or []),
                 'repair': 'repair' in data, 'review': 'review' in data, 'status': 'queued', 'message': '', 'reply': None, 'outcome': None}
         if inspect_source:
             turn['source_animation_intent'] = source_intent
@@ -176,7 +184,7 @@ def director_routes(store, guard, body, *, bridge=None, allow_execution=False):
 
         async def execute():
             try:
-                out = await director_runtime.run(bridge, folder, data, lambda status, message: persist(status=status, message=message),
+                out = await director_runtime.run(agent_bridge, folder, data, lambda status, message: persist(status=status, message=message),
                                                  image=image, sources=pictures, model=data['model'], effort=data['effort'])
                 persist(status='done', message='', reply=out['reply'], model=out['model'], usage=out['usage'], finished_at=time.time())
             except asyncio.CancelledError:

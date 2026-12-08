@@ -25,6 +25,10 @@ Check: `python3.12 --version` (3.11 or newer), `node --version` (18 or newer), `
 
 ### 1.2 Codex CLI
 
+For scene modeling and directing, you can instead use a MiniMax Code or DeepSeek
+Harness account without Codex. Follow [account-backed agents](agent-accounts.md)
+for installation, official login, connection checks and the supported feature scope.
+
 ```bash
 npm install -g @openai/codex
 codex --version

@@ -4,7 +4,7 @@ const nodes=new Map();function $(id){if(!nodes.has(id))nodes.set(id,{value:'',te
 const state={boot:{execution_enabled:true,providers:[{provider:'openai',key_configured:true}]},project:{id:'project-A'},connection:{connected:true}};
 const calls=[];const ctx={state,$,renderFeedback(){},api:async(path,options)=>{calls.push({path,...options});return {};},toast(){},poll:async()=>{}};
 ctx.window=ctx;ctx.localStorage={setItem(){}};vm.createContext(ctx);
-vm.runInContext(source.slice(source.indexOf('function modelReady()'),source.indexOf('async function refreshBootstrap()')),ctx);
+vm.runInContext(source.slice(source.indexOf('function isAccountAgent('),source.indexOf('async function refreshBootstrap()')),ctx);
 vm.runInContext(source.slice(source.indexOf('async function runFeedback('),source.indexOf('async function previewJob(')),ctx);
 (async()=>{
  $('backend').value='codex';assert.equal(ctx.modelReady(),false,'an API key must not enable Codex');

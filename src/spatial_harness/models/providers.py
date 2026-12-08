@@ -36,7 +36,7 @@ PROVIDERS = {
                        ("OPENAI_API_KEY",), "gpt-4.1"),
 }
 MODEL_BACKENDS = frozenset({"gemini", "groq", "openrouter", "deepseek", "openai", "anthropic"})
-BACKENDS = tuple(sorted(MODEL_BACKENDS | {"claude", "codex"}))
+BACKENDS = tuple(sorted(MODEL_BACKENDS | {"claude", "codex", "minimax", "deepseek-harness"}))
 ALIASES = {"google_genai": "gemini", "google": "gemini"}
 
 

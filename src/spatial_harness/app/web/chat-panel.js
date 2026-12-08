@@ -140,17 +140,17 @@
   reconstruct_surface:'重建表面',request_video_frames:'补取视频画面',measure_cloud_structure:'测量点云结构',verify_scene_assets:'检查物体',
   expand_edit_scope:'扩大修改范围',organize_scene_evidence:'整理参考资料',review_scene_evidence:'查看参考资料',prepare_feedback_pair:'准备对比图',
   plan_scene_build:'规划要搭建的物体',inspect_scene_program:'检查建模脚本',list_input_videos:'查看输入视频'};
- const HIDDEN_STAGES=new Set(['answered','usage','step_start','step_finish','tool_use','codex_message','review','codex_started']);
- const STAGE_LABEL={codex_starting:'启动 Codex',queued:'排队等待'};
+ const HIDDEN_STAGES=new Set(['answered','usage','step_start','step_finish','tool_use','codex_message','agent_message','review','codex_started','agent_started']);
+ const STAGE_LABEL={codex_starting:'启动 Codex',agent_starting:'启动 Agent',queued:'排队等待'};
  const cleanText=text=>String(text||'').replace(/(?:\/(?:private|Users|tmp|var|home)\/|[A-Z]:\\)\S+/g,'…').replace(/\s+/g,' ').trim();
  const openSteps=new Set();
  function readableSteps(events,live){
   const steps=[];let reply='';
   for(const ev of events){
    const stage=ev.stage||'',msg=String(ev.message||'');
-   if(stage==='codex_message'){if(msg.trim().length>=20)reply=msg.trim();continue;}
+   if(stage==='codex_message'||stage==='agent_message'){if(msg.trim().length>=20)reply=msg.trim();continue;}
    if(stage==='tool_start'||stage==='tool_finish'){
-    const tool=msg.split('：').pop().trim(),label=TOOL_LABEL[tool]||'使用工具 '+tool;
+    const tool=msg.split('：').pop().trim().replace(/^mcp__spatial__/,''),label=TOOL_LABEL[tool]||'使用工具 '+tool;
     if(stage==='tool_start')steps.push({label,live:true,tool,count:1});
     else{const open=[...steps].reverse().find(s=>s.tool===tool&&s.live);if(open)open.live=false;else steps.push({label,live:false,tool,count:1});}
     continue;}
@@ -209,7 +209,7 @@
    const sp=document.createElement('span');sp.className='chat-spacer';bar.append(sp);
    if(!viewing)bar.append(button('预览',()=>previewJob(job),'ghost'));
    // Text in the input box supplements the next refinement or correction.
-   if(job.engine==='codex'){const more=[button('继续细化',()=>window.poohContinueJob(job,'refine').catch(e=>toast(e.message)),'ghost'),button('继续纠正',()=>window.poohContinueJob(job,'correct').catch(e=>toast(e.message)),'ghost')];
+   if(job.engine==='codex'||job.engine==='acp'){const more=[button('继续细化',()=>window.poohContinueJob(job,'refine').catch(e=>toast(e.message)),'ghost'),button('继续纠正',()=>window.poohContinueJob(job,'correct').catch(e=>toast(e.message)),'ghost')];
     more[0].title='在这一版上加细节，已对的布局不改；输入框里的话会一起发给它';more[1].title='对照原图或视频修正不对的地方，不额外加细节；输入框里的话会一起发给它';bar.append(...more);}
    bar.append(button('放弃',()=>jobAction(job,'reject'),'ghost'),button('采用',()=>jobAction(job,'accept'),'solid'));
    card.append(img,bar);

@@ -111,7 +111,7 @@ async def run(bridge, folder, task, on_event, timeout=600):
         try:
             async with asyncio.timeout(timeout):
                 if not (await bridge.status())['connected']:
-                    raise CodexConnectionError('请先在“账号与 ChatGPT”中连接，再生成图片。')
+                    raise CodexConnectionError('请先在“账号与连接”中连接，再生成图片。')
                 caps = await bridge._rpc('modelProvider/capabilities/read', {})
                 if caps.get('imageGeneration') is not True:
                     raise CodexConnectionError('当前 Codex 连接未提供图片生成能力，请更新 Codex 或检查账号。')

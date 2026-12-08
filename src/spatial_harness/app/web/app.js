@@ -1092,15 +1092,30 @@ renderer.domElement.addEventListener('pointercancel', () => {
   requestDraw();
 });
 
+function isAccountAgent(provider = $('backend').value) {
+  return provider === 'minimax' || provider === 'deepseek-harness';
+}
 function modelReady() {
   if (!state.boot?.execution_enabled) return false;
   if ($('backend').value === 'codex') return !!state.codex?.execution_ready;
+  if (isAccountAgent()) return !!state.agents?.[$('backend').value]?.execution_ready;
   const provider = state.boot.providers.find((p) => p.provider === $('backend').value);
   return !!provider?.key_configured;
 }
 function updateProviderUI() {
   const ready = modelReady();
   window.poohCodexModels?.status(state.codex || {}, $('backend').value === 'codex');
+  if (isAccountAgent()) {
+    $('agent-engine').value = 'acp';
+    const connection = state.agents?.[$('backend').value];
+    $('connection-status').textContent = ready ? 'Agent 账号已连接' : '请连接 Agent 账号';
+    $('model-summary').textContent = $('backend').selectedOptions[0].text + ' · 模型设置';
+    $('provider-note').textContent = connection?.message || '在账号与连接中检查官方客户端登录，无需填写 API Key。';
+    $('submit-feedback').textContent = ready ? '生成 ↑' : '保存 ↑';
+    $('submit-hint').textContent = ready ? '修改后可预览和撤回' : '未连接模型 · 仅保存反馈';
+    renderFeedback();
+    return;
+  }
   if ($('backend').value === 'codex') {
     $('agent-engine').value = 'codex';
     $('connection-status').textContent = ready
@@ -1110,7 +1125,7 @@ function updateProviderUI() {
       'Codex · ' + (window.poohCodexModels?.label() || '默认模型') + ' · 模型设置';
     $('provider-note').textContent = ready
       ? '使用 ChatGPT 的 Codex 连接，按白模 Skill 编辑独立副本。套餐额度以实际运行为准。'
-      : '打开“账号与 ChatGPT”完成登录；无需在此填写 API Key。';
+      : '打开“账号与连接”完成登录；无需在此填写 API Key。';
     $('submit-feedback').textContent = ready ? '生成 ↑' : '保存 ↑';
     $('submit-hint').textContent = ready
       ? 'Codex 修改后可预览和撤回'
@@ -1154,7 +1169,7 @@ window.poohSetCodexStatus = function (value) {
     busy: !!value.busy
   };
   // Signed in to ChatGPT and no other model is set up: use Codex without asking for a second step.
-  if (state.codex.execution_ready && $('backend').value !== 'codex' && !modelReady()) {
+  if (state.codex.execution_ready && $('backend').value !== 'codex' && !isAccountAgent() && !modelReady()) {
     $('backend').value = 'codex';
     try {
       localStorage.setItem('pooh-execution-backend', 'codex');
@@ -1195,7 +1210,7 @@ async function refreshBootstrap() {
   if (state.project) select.value = state.project.id;
   const connection = await api('/api/connection');
   state.connection = connection;
-  if (connection.connected && !state.connectionInitialized && $('backend').value !== 'codex') {
+  if (connection.connected && !state.connectionInitialized && $('backend').value !== 'codex' && !isAccountAgent()) {
     $('backend').value = connection.provider || 'openrouter';
     $('orchestrator').value = connection.provider || 'openrouter';
   }
@@ -1203,6 +1218,7 @@ async function refreshBootstrap() {
   updateProviderUI();
   renderProjectList();
   if ($('backend').value === 'codex') refreshCodexConnection();
+  if (isAccountAgent()) window.poohAgentAccounts?.refresh($('backend').value);
   return boot;
 }
 async function openProject(id, candidateId = null) {
@@ -1521,10 +1537,11 @@ async function runFeedback(record) {
     method: 'POST',
     body: JSON.stringify({
       feedback_id: record.id,
-      engine: $('backend').value === 'codex' ? 'codex' : 'opencode',
+      engine: $('backend').value === 'codex' ? 'codex' : isAccountAgent() ? 'acp' : 'opencode',
       backend: $('backend').value,
       orchestrator: $('backend').value,
-      ...($('backend').value === 'codex' ? window.poohCodexModels?.selection() || {} : {})
+      ...($('backend').value === 'codex' ? window.poohCodexModels?.selection() || {} : {}),
+      ...(isAccountAgent() ? window.poohAgentAccounts?.selection() || {} : {})
     })
   });
   toast('任务已提交，修改会在独立副本中执行');
@@ -1768,6 +1785,7 @@ $('backend').onchange = () => {
   } catch {}
   updateProviderUI();
   if ($('backend').value === 'codex') refreshCodexConnection();
+  if (isAccountAgent()) window.poohAgentAccounts?.refresh($('backend').value);
 };
 $('orchestrator').onchange = updateProviderUI;
 $('refresh-config').onclick = () =>
@@ -2046,6 +2064,10 @@ try {
 setProjectSidebar(false);
 
 async function showConnection() {
+  if (isAccountAgent()) {
+    window.poohAgentAccounts?.open($('backend').value);
+    return;
+  }
   if ($('backend').value === 'codex') {
     window.poohCodexAccount?.open();
     return;

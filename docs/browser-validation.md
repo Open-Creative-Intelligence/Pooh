@@ -17,6 +17,7 @@ and a simulated Codex bridge. It does not require POOH_PLATFORM_URL.
 | Blocks on copies | `--blocks-project PROJECT_DIR ... --out DIR` |
 | Phone pairing using synthetic evidence | `--phone --out DIR` |
 | Source animation and director edit timing on a disposable site | `--director-timing --out DIR` |
+| MiniMax sign-in, cancellation and model selection with an offline CLI peer | `--agent-login --out DIR` |
 | Photo colors with Blender and a disposable workbench | `--reference-materials --out DIR` |
 | Image canvas with simulated model calls | `--view-image-canvas PROJECT --out DIR` |
 | Frame list with simulated model calls | `--frame-list PROJECT --out DIR` |

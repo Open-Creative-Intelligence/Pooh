@@ -1,12 +1,80 @@
-#pooh-account-dialog {width:min(480px,calc(100vw - 32px));max-height:85vh;overflow:auto;background:#202223;color:#eee;border:1px solid #53575a;border-radius:10px;padding:24px;box-sizing:border-box;}
-#pooh-account-dialog::backdrop {background:rgba(0,0,0,.55);}
-#pooh-account-dialog section {border-top:1px solid #444;padding-top:16px;margin-top:16px;}
-#pooh-account-dialog h3 {font-size:15px;margin:0 0 8px;}
-#pooh-account-dialog p {line-height:1.6;}
-#pooh-account-dialog .account-actions {display:flex;gap:8px;flex-wrap:wrap;margin-top:16px;}
-#pooh-account-dialog [hidden] {display:none!important;}
-#codex-device-code {display:block;font:700 24px monospace;letter-spacing:3px;padding:12px 0;user-select:all;}
-#codex-device-link {color:#b9d9ff;}
-
-#codex-model-settings[hidden] {display:none!important;}
-#codex-model-settings select {max-width:100%;width:100%;}
+/* Account dialog: provider selection, sign-in and model choice. */
+body.studio #pooh-account-dialog {
+  width:min(604px,calc(100vw - 32px));max-height:calc(100dvh - 48px);overflow:auto;
+  padding:28px;border:1px solid #34363e!important;border-radius:20px!important;
+  background:#18191d!important;color:#f0f0f3!important;
+  box-shadow:0 28px 100px #0009!important;font:14px/1.6 var(--p-font,system-ui,sans-serif);box-sizing:border-box;
+}
+#pooh-account-dialog::backdrop {background:rgba(5,6,9,.72)!important;backdrop-filter:blur(5px)}
+#pooh-account-dialog [hidden] {display:none!important}
+#pooh-account-dialog .account-heading {display:flex;justify-content:space-between;align-items:flex-start;gap:20px;margin-bottom:24px}
+#pooh-account-dialog .account-eyebrow {display:flex;align-items:center;gap:7px;font-size:11px;font-weight:650;letter-spacing:2px;color:#a6a8b5}
+#pooh-account-dialog h2 {font-size:24px;font-weight:600;letter-spacing:-.5px;line-height:1.3;margin:13px 0 7px}
+#pooh-account-dialog #account-panel-intro {margin:0;color:#a6a8b5;font-size:13px}
+body.studio #pooh-account-dialog #close-pooh-account {display:grid;place-items:center;width:32px;height:32px;min-width:32px;padding:0!important;border-radius:50%!important;font-size:24px;line-height:1;background:transparent!important;color:#a6a8b5!important}
+#pooh-account-dialog .account-providers {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+body.studio #pooh-account-dialog .account-provider {
+  display:grid;grid-template-columns:32px 1fr;column-gap:9px;row-gap:3px;align-items:center;
+  min-width:0;padding:15px 12px!important;text-align:left;border-radius:12px!important;
+  border:1px solid #353741!important;background:#202126!important;color:#eff0f6!important;
+  transition:background .15s,border-color .15s;
+}
+body.studio #pooh-account-dialog .account-provider[aria-selected=true] {background:#252b42!important;border-color:#8c9dff!important;box-shadow:0 0 0 1px #8c9dff33}
+body.studio #pooh-account-dialog .account-provider:hover:not(:disabled) {background:#2a2c35!important;border-color:#757b93!important}
+body.studio #pooh-account-dialog .account-provider[aria-selected=true]:hover:not(:disabled) {background:#2b3350!important;border-color:#8c9dff!important}
+#pooh-account-dialog .account-provider-icon {display:grid;place-items:center;grid-row:1/3;width:32px;height:32px;border-radius:9px;background:#ffffff0d;color:#d3daff;font:600 16px/1 system-ui}
+#pooh-account-dialog .account-provider strong {font-size:13px;line-height:1.3;white-space:nowrap;font-weight:600}
+body.studio #pooh-account-dialog .account-provider small {font-size:11px;line-height:1.4;color:#a8acbd!important;white-space:nowrap}
+body.studio #pooh-account-dialog .account-provider[data-status=connected] small {color:#9ad8bc!important}
+#pooh-account-dialog .account-provider-panel {margin:18px 0 0;padding:21px;border:1px solid #32343c!important;border-radius:14px;background:#1c1e23}
+#pooh-account-dialog .account-panel-heading {display:flex;align-items:center;justify-content:space-between;gap:10px}
+#pooh-account-dialog h3 {margin:0;font-size:16px;font-weight:600;letter-spacing:-.2px}
+body.studio #pooh-account-dialog .account-badge {display:inline-flex;align-items:center;gap:6px;flex-shrink:0;padding:3px 9px;border-radius:20px;background:#ffffff09;color:#b8bccb!important;font-size:11px}
+#pooh-account-dialog .account-badge::before {content:'';width:5px;height:5px;border-radius:50%;background:currentColor}
+body.studio #pooh-account-dialog .account-badge[data-status=connected] {background:#56b78a15;color:#9ad8bc!important}
+body.studio #pooh-account-dialog .account-badge[data-status=pending] {background:#d4ad5c12;color:#e4c581!important}
+body.studio #pooh-account-dialog .account-status {margin:10px 0 19px;color:#b8bdce!important;font-size:12px;line-height:1.7;overflow-wrap:anywhere}
+#pooh-account-dialog .account-field {display:grid;gap:7px;font-size:12px;font-weight:500;margin:16px 0 0;color:#cdd1dd}
+body.studio #pooh-account-dialog .account-field select {width:100%;min-width:0;height:42px;padding:0 12px!important;border:1px solid #3b3e49!important;border-radius:9px!important;background:#24262d!important;color:#eff0f6!important;font-size:13px}
+body.studio #pooh-account-dialog .account-field small {font-size:11px;font-weight:400;color:#949aad!important}
+#pooh-account-dialog .account-actions {display:flex;gap:9px;align-items:center;flex-wrap:wrap;margin-top:18px}
+#pooh-account-dialog .account-panel-actions {justify-content:flex-end}
+body.studio #pooh-account-dialog .account-actions button,
+body.studio #pooh-account-dialog .account-authorization a {min-height:40px;padding:9px 14px!important;border:1px solid #454957!important;border-radius:9px!important;background:transparent!important;color:#d1d5e3!important;font-size:12px;font-weight:500;line-height:1.5;text-decoration:none}
+body.studio #pooh-account-dialog :is(button.primary,a.primary) {border-color:#889aff!important;background:#889aff!important;color:#141827!important;font-weight:650}
+body.studio #pooh-account-dialog button.primary:hover:not(:disabled),
+body.studio #pooh-account-dialog a.primary:hover {background:#9aabff!important;border-color:#9aabff!important}
+body.studio #pooh-account-dialog button:disabled {opacity:.45;cursor:not-allowed}
+#pooh-account-dialog :is(button,a,summary):focus-visible {outline:2px solid #a8b5ff;outline-offset:3px}
+#pooh-account-dialog .account-signin-actions {margin-top:14px}
+#pooh-account-dialog .account-signin-actions .primary {flex:1}
+#pooh-account-dialog .account-signin-actions .primary span {margin-left:6px}
+#pooh-account-dialog .account-authorization {margin-top:18px;padding:16px;border-radius:10px;border:1px solid #424a64!important;background:#202637;text-align:center}
+#pooh-account-dialog .account-authorization p {margin:0;font-size:12px;color:#c3c9df}
+#pooh-account-dialog .account-authorization code {display:block;padding:14px 0 17px;font:600 24px/1.4 ui-monospace,monospace;letter-spacing:3px;user-select:all;overflow-wrap:anywhere;color:#f1f3ff}
+#pooh-account-dialog .account-authorization a {display:block}
+body.studio #pooh-account-dialog .account-authorization small {display:block;margin-top:12px;font-size:11px;color:#afb7ce!important}
+#pooh-account-dialog .account-manual {padding:14px 16px;border:1px dashed #484d60!important;border-radius:9px}
+#pooh-account-dialog .account-manual strong {font-size:12px;font-weight:500}
+#pooh-account-dialog .account-manual p {margin:6px 0 0;font-size:12px;color:#a6adbf}
+#pooh-account-dialog .account-advanced {border-top:1px solid #33363f!important;margin-top:20px;padding-top:13px;font-size:12px;color:#a3aabd}
+#pooh-account-dialog .account-advanced summary {cursor:pointer;width:fit-content;padding:3px 0}
+#pooh-account-dialog .account-advanced>div {padding-top:7px;line-height:1.8}
+#pooh-account-dialog .account-advanced p {margin:8px 0;overflow-wrap:anywhere}
+#pooh-account-dialog .account-advanced code {font-size:11px;color:#c8cedf;overflow-wrap:anywhere}
+#pooh-account-dialog .account-advanced a {color:#a5b4ff;text-underline-offset:3px}
+body.studio #pooh-account-dialog .text-button {background:transparent!important;border:0!important;color:#bcc8ff!important;font-size:12px;padding:5px 0!important;min-height:28px}
+#pooh-account-dialog .account-footer {display:flex;align-items:center;justify-content:center;gap:7px;font-size:11px;color:#9299aa;margin-top:20px}
+#pooh-account-dialog .account-local-dot {width:5px;height:5px;border-radius:50%;background:#8b92a3;flex:none}
+#codex-model-settings[hidden] {display:none!important}
+#codex-model-settings select {max-width:100%;width:100%}
+@media (max-width:520px) {
+  body.studio #pooh-account-dialog {padding:20px;max-height:calc(100dvh - 24px);width:calc(100vw - 24px);border-radius:16px!important}
+  #pooh-account-dialog .account-heading {margin-bottom:20px}
+  #pooh-account-dialog h2 {font-size:22px}
+  #pooh-account-dialog .account-providers {gap:7px}
+  body.studio #pooh-account-dialog .account-provider {grid-template-columns:1fr;justify-items:center;text-align:center;padding:12px 6px!important;row-gap:5px}
+  #pooh-account-dialog .account-provider-icon {grid-row:auto;margin-bottom:2px}
+  #pooh-account-dialog .account-provider-panel {padding:17px}
+  #pooh-account-dialog .account-footer {font-size:10px}
+}

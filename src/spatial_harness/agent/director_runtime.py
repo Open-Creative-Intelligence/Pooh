@@ -1,7 +1,7 @@
-"""One director turn through the product's own Codex login: text and one picture in, one JSON reply out.
+"""One director turn through the selected account-backed agent.
 
-The agent has no tools here. It answers with data that the page checks and shows as a draft (web/previs-director-core.js);
-nothing it writes is executed and it cannot change the model or any file.
+No spatial MCP tools are attached. Responses are data that the page validates and
+shows as a draft. Codex disables host tools; ACP host policies belong to the runtime.
 """
 import asyncio
 import json
@@ -191,9 +191,12 @@ def turn_seconds(effort):
 
 
 async def run(bridge, folder, request, on_event, *, image=None, sources=(), model=None, effort=None, timeout=None, instructions=None, text=None):
+    provider = getattr(bridge, 'provider', 'codex')
+    label = getattr(bridge, 'spec', {}).get('name', 'Codex')
+    expected_provider = 'openai' if provider == 'codex' else provider
     timeout = timeout if timeout is not None else turn_seconds(effort)
     if bridge.execution_lock.locked():
-        raise CodexConnectionError('Codex 正在执行另一项任务，请等待结束后再试。')
+        raise CodexConnectionError(label + ' 正在执行另一项任务，请等待结束后再试。')
     async with bridge.execution_lock:
         queue = asyncio.Queue(maxsize=4096)
         thread_id = turn_id = total = None
@@ -210,19 +213,24 @@ async def run(bridge, folder, request, on_event, *, image=None, sources=(), mode
                 overflow = True
         try:
             async with asyncio.timeout(timeout):
-                if not (await bridge.status())['connected']:
-                    raise CodexConnectionError('请先在“账号与 ChatGPT”中连接，再让导演 agent 工作。')
+                if provider == 'codex' and not (await bridge.status())['connected']:
+                    raise CodexConnectionError('请先在“账号与连接”中连接，再让导演 agent 工作。')
                 bridge.listener = notify
                 params = {'cwd': str(folder), 'approvalPolicy': 'never', 'sandbox': 'read-only', 'developerInstructions': instructions or directing_rules(request),
-                          'config': {'model_provider': 'openai', 'web_search': 'disabled', 'mcp_servers': {},
+                          'config': {'model_provider': expected_provider, 'web_search': 'disabled', 'mcp_servers': {},
                                      'features': {'shell_tool': False, 'apps': False, 'multi_agent': False, 'memories': False, 'image_generation': False},
                                      **({'model_reasoning_effort': effort} if effort else {})}}
                 if model:
                     params['model'] = model
+                if provider != 'codex':
+                    params.pop('approvalPolicy')
+                    params.pop('sandbox')
+                    params['config'].pop('features')
+                    params['config'].pop('web_search')
                 started = await bridge._rpc('thread/start', params)
                 thread_id = started['thread']['id']
                 used = started.get('model') or model
-                if started.get('modelProvider', 'openai') != 'openai':
+                if started.get('modelProvider', expected_provider) != expected_provider:
                     raise CodexConnectionError('Codex 未使用预期连接，已停止。')
                 if model and started.get('model') and started['model'] != model:
                     raise CodexConnectionError('Codex 没有使用所选模型，已停止。')
@@ -255,9 +263,13 @@ async def run(bridge, folder, request, on_event, *, image=None, sources=(), mode
                         break
                 if not reply_text.strip():
                     raise CodexConnectionError('Codex 没有返回内容。')
-                return {'reply': reply_text[:200_000], 'model': used, 'usage': usage_report(total, 0, terminal)}
+                return {'reply': reply_text[:200_000], 'model': used, 'usage': usage_report(total, 0, terminal, provider=provider)}
         except TimeoutError:
             raise CodexConnectionError('导演 agent 超时，已停止；可以再发一次。') from None
+        except CodexConnectionError as exc:
+            if provider != 'codex':
+                raise CodexConnectionError(str(exc).replace('Codex', label)) from None
+            raise
         finally:
             if thread_id and turn_id and not terminal:
                 try:
